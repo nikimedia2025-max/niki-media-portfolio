@@ -35,7 +35,7 @@ func setup(placed: Dictionary) -> void:
 	label.label_settings = ls
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.size = Vector2(220, 24)
-	label.position = Vector2(-110, -112)
+	label.position = Vector2(-110, -_figure_height() - 30)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)
 
@@ -46,4 +46,12 @@ func interaction_radius() -> float:
 
 ## Rough clickable area around the visible body (for tap-to-talk).
 func hit_rect() -> Rect2:
-	return Rect2(position + Vector2(-30, -100), Vector2(60, 108))
+	var h := _figure_height()
+	return Rect2(position + Vector2(-34, -h), Vector2(68, h + 8))
+
+
+## Height of the drawn figure above the foot pivot (head top ~ 184 px in the 256 px frame, hat ~ 212).
+func _figure_height() -> float:
+	var scale_ := float(GameConfig.client.get("avatar_display_scale", 0.6))
+	var has_hat: bool = definition.get("appearance", {}).get("equipment", {}).has("hat")
+	return (212.0 if has_hat else 186.0) * scale_

@@ -4,7 +4,7 @@
   "config_version": "0.1.0",
   "default_map": "rural_village",
   "default_spawn": "default",
-  "avatar_display_scale": 0.5,
+  "avatar_display_scale": 0.6,
   "player_collision_radius": 14,
   "interaction_tolerance": 24,
   "camera": { "zoom_default": 1.0, "zoom_min": 0.6, "zoom_max": 1.6, "zoom_step": 0.1, "smoothing_speed": 6.0 },

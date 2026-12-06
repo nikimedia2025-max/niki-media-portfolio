@@ -15,18 +15,28 @@ func test_layer_order_front_and_back() -> void:
 	var back := a.visible_slot_order()
 	check(back.find("rear_hair") > back.find("face"), "back view override: rear hair drawn over head")
 	var top: Sprite2D = a.get_node("top")
-	check(top.modulate.is_equal_approx(Color("#ff0000")), "dye applied to top")
+	check(Color(a.slot_tint("top")).is_equal_approx(Color("#ff0000")), "dye applied to top")
+	check(a.slot_tint("face") == null, "face layer is untinted")
 	check_eq(top.frame_coords.y, 3, "up row")
 	check_eq(top.frame_coords.x >= 4, true, "walk columns")
 	a.queue_free()
 
 
-func test_hat_hides_front_hair() -> void:
+func test_hat_layering_and_hidden_slots() -> void:
 	var a := LayeredAvatar.new()
 	add_child(a)
 	a.set_appearance(GameConfig.npcs["bac_ba"].appearance)
-	check(not "front_hair" in a.visible_slot_order(), "non la hides front hair")
-	check("hat" in a.visible_slot_order(), "hat visible")
+	var order := a.visible_slot_order()
+	check("hat" in order, "hat visible")
+	check(order.find("hat") > order.find("front_hair"), "non la drawn over the hair")
+	# hides_slots: an item may hide other layers (e.g. a full helmet hiding front hair)
+	GameConfig.items["test_helmet"] = {"id": "test_helmet", "equip_slot": "hat",
+		"layer_assets": {"hat": "avatar.hat_non_la"}, "hides_slots": ["front_hair"]}
+	var look: Dictionary = GameConfig.npcs["bac_ba"].appearance.duplicate(true)
+	look.equipment["hat"] = "test_helmet"
+	a.set_appearance(look)
+	check(not "front_hair" in a.visible_slot_order(), "hides_slots removes the hidden layer")
+	GameConfig.items.erase("test_helmet")
 	a.queue_free()
 
 

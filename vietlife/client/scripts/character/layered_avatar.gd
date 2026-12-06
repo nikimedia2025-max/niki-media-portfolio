@@ -6,6 +6,7 @@ extends Node2D
 ## and tint rules come from items.json + asset_manifest.json. Swapping art = swapping manifest paths.
 
 const DIRS := ["down", "left", "right", "up"]
+const TINT_SHADER := preload("res://shaders/avatar_tint.gdshader")
 
 var direction := "down"
 var animation := "idle"
@@ -34,7 +35,7 @@ func set_appearance(appearance: Dictionary) -> void:
 	var assigned := {}  # layer slot -> {asset_id, tint}
 	var defaults: Dictionary = GameConfig.avatar_layers.get("default_slot_assets", {})
 	for slot in defaults:
-		assigned[slot] = {"asset": defaults[slot], "color": Color.WHITE}
+		assigned[slot] = {"asset": defaults[slot], "color": null}
 	var hidden := {}
 	var skin := Color(appearance.get("skin_tone", "#e2b08a"))
 	var dyes: Dictionary = appearance.get("dyes", {})
@@ -50,7 +51,7 @@ func set_appearance(appearance: Dictionary) -> void:
 		for layer_slot in layer_assets:
 			var aid: String = layer_assets[layer_slot]
 			var meta := GameConfig.asset(aid)
-			var color := Color.WHITE
+			var color = null  # null = untinted layer (drawn as authored)
 			match meta.get("tint"):
 				"skin":
 					color = skin
@@ -68,7 +69,7 @@ func set_appearance(appearance: Dictionary) -> void:
 	_update_frame()
 
 
-func _apply_layer(sprite: Sprite2D, asset_id: String, color: Color) -> void:
+func _apply_layer(sprite: Sprite2D, asset_id: String, color) -> void:
 	var meta := GameConfig.asset(asset_id)
 	if meta.is_empty():
 		push_warning("[Avatar] missing asset %s" % asset_id)
@@ -79,7 +80,16 @@ func _apply_layer(sprite: Sprite2D, asset_id: String, color: Color) -> void:
 	sprite.vframes = int(meta.get("vframes", 1))
 	var anchor: Array = meta.get("anchor", [0, 0])
 	sprite.offset = Vector2(-anchor[0], -anchor[1])
-	sprite.modulate = color
+	if color == null:
+		sprite.material = null
+	else:
+		var mat := sprite.material as ShaderMaterial
+		if mat == null:
+			mat = ShaderMaterial.new()
+			mat.shader = TINT_SHADER
+			sprite.material = mat
+		mat.set_shader_parameter("tint", color)
+		mat.set_shader_parameter("base_level", float(meta.get("tint_base_level", 1.0)))
 	sprite.visible = true
 	if _anim_meta.is_empty():
 		_anim_meta = meta.get("animations", {})
@@ -129,6 +139,14 @@ func _apply_direction_order() -> void:
 			order.insert(order.find(anchor_slot) + 1, moving)
 	for i in order.size():
 		move_child(_slots[order[i]], i)
+
+
+## Tint colour of a slot (null when the layer is drawn untinted).
+func slot_tint(slot: String):
+	var sprite: Sprite2D = _slots.get(slot)
+	if sprite == null or sprite.material == null:
+		return null
+	return (sprite.material as ShaderMaterial).get_shader_parameter("tint")
 
 
 ## Debug/test helper: which slots are currently drawn, back-to-front.

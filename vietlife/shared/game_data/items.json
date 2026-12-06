@@ -157,9 +157,6 @@
       "layer_assets": {
         "hat": "avatar.hat_non_la"
       },
-      "hides_slots": [
-        "front_hair"
-      ],
       "dyeable": false,
       "tradeable": true,
       "stack_limit": 1,

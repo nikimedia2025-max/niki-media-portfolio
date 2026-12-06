@@ -13,12 +13,17 @@ import json
 import math
 import os
 import random
+import sys
+from concurrent.futures import ProcessPoolExecutor
 
 from PIL import Image, ImageDraw, ImageFilter
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import avatar_art  # noqa: E402
+
 SS = 4  # supersampling factor
 GENERATOR = "tools/placeholder_art/generate_placeholders.py"
-VERSION = 1
+VERSION = 2
 
 # ---------------------------------------------------------------- helpers
 
@@ -74,182 +79,9 @@ class Canvas:
 
 
 # ---------------------------------------------------------------- avatar
+# Drawn by avatar_art.py (v2: cel-shaded, grey levels mapped to the dye by the client shader).
 
-FRAME = 256
-PIVOT = (128, 224)
-DIRECTIONS = ["down", "left", "right", "up"]
-ANIMS = {"idle": (0, 4), "walk": (4, 8)}  # start column, frame count
-COLS = 12
-OUTLINE = (58, 46, 46, 255)
-NEUTRAL = (246, 246, 246, 255)      # tinted at runtime (dye / skin tone)
-NEUTRAL_SHADE = (214, 214, 214, 255)
-
-
-def avatar_pose(direction, anim, f):
-    """Returns skeleton points for a frame in 256x256 space. 'left' is authored; 'right' mirrors it."""
-    if anim == "idle":
-        t = 2 * math.pi * f / 4
-        bob = math.sin(t) * 1.2
-        swing = 0.0
-        lift_l = lift_r = 0.0
-    else:
-        t = 2 * math.pi * f / 8
-        bob = -abs(math.sin(t)) * 3.0
-        swing = math.sin(t)
-        lift_l = max(0.0, math.sin(t)) * 5
-        lift_r = max(0.0, -math.sin(t)) * 5
-    p = {"bob": bob}
-    if direction in ("down", "up"):
-        p["head"] = (128, 84 + bob)
-        p["torso"] = (107, 114 + bob, 149, 166 + bob)
-        arm_dy = swing * 3
-        p["arms"] = [((105, 121 + bob), (100 - abs(swing) * 2, 160 + bob - arm_dy)),
-                     ((151, 121 + bob), (156 + abs(swing) * 2, 160 + bob + arm_dy))]
-        p["legs"] = [((119, 166 + bob), (119, 216 - lift_l)), ((137, 166 + bob), (137, 216 - lift_r))]
-        p["feet"] = [(119, 220 - lift_l, 0), (137, 220 - lift_r, 0)]
-        p["front_arm"] = None
-    else:
-        p["head"] = (126, 84 + bob)
-        p["torso"] = (114, 114 + bob, 142, 166 + bob)
-        p["arms"] = [((128, 121 + bob), (128 - swing * 13, 159 + bob))]  # back arm
-        p["front_arm"] = ((128, 121 + bob), (128 + swing * 13, 159 + bob))
-        p["legs"] = [((128, 166 + bob), (128 - swing * 12, 216 - lift_r)),  # back leg
-                     ((128, 166 + bob), (128 + swing * 12, 216 - lift_l))]  # front leg
-        p["feet"] = [(128 - swing * 12 - 4, 220 - lift_r, -1), (128 + swing * 12 - 4, 220 - lift_l, -1)]
-    return p
-
-
-def draw_layer(layer, direction, anim, f):
-    authored = "left" if direction == "right" else direction
-    p = avatar_pose(authored, anim, f)
-    c = Canvas(FRAME, FRAME)
-    hx, hy = p["head"]
-    tx0, ty0, tx1, ty1 = p["torso"]
-    side = authored == "left"
-    back = authored == "up"
-
-    if layer == "shadow":
-        c.ellipse(128, 222, 30, 8, (0, 0, 0, 70))
-
-    elif layer == "body":  # skin: neck, arms, legs, head (tinted by skin tone)
-        for a, b in p["arms"]:
-            c.capsule(a, b, 6, NEUTRAL_SHADE if side else NEUTRAL, OUTLINE)
-        for a, b in p["legs"]:
-            c.capsule(a, b, 7, NEUTRAL, OUTLINE)
-        c.rect(tx0, ty0, tx1, ty1, NEUTRAL, OUTLINE, radius=10)
-        c.rect(hx - 6, hy + 18, hx + 6, ty0 + 4, NEUTRAL, OUTLINE)
-        c.ellipse(hx, hy, 23, 25, NEUTRAL, OUTLINE, 2.2)
-        if not back:
-            if side:
-                c.ellipse(hx - 22, hy + 3, 4, 6, NEUTRAL_SHADE, OUTLINE, 1.5)  # nose bump
-            else:
-                c.ellipse(hx - 23, hy + 3, 4, 6, NEUTRAL_SHADE, OUTLINE, 1.5)  # ears
-                c.ellipse(hx + 23, hy + 3, 4, 6, NEUTRAL_SHADE, OUTLINE, 1.5)
-        else:
-            c.ellipse(hx - 23, hy + 3, 4, 6, NEUTRAL_SHADE, OUTLINE, 1.5)
-            c.ellipse(hx + 23, hy + 3, 4, 6, NEUTRAL_SHADE, OUTLINE, 1.5)
-
-    elif layer == "arm_front":  # side view front arm, drawn after the top
-        if p["front_arm"]:
-            a, b = p["front_arm"]
-            c.capsule(a, b, 6, NEUTRAL, OUTLINE)
-
-    elif layer == "face":  # not tinted
-        if back:
-            pass
-        elif side:
-            c.ellipse(hx - 12, hy + 2, 3.4, 4.6, "#2b2020")
-            c.ellipse(hx - 13, hy + 0.5, 1.3, 1.6, "#ffffff")
-            c.line([(hx - 18, hy - 8), (hx - 8, hy - 9)], "#4a3430", 2)
-            c.line([(hx - 15, hy + 13), (hx - 9, hy + 14)], "#a0524a", 2)
-            c.ellipse(hx - 6, hy + 9, 4, 2.5, (240, 140, 140, 110))
-        else:
-            for ex in (hx - 9, hx + 9):
-                c.ellipse(ex, hy + 2, 3.6, 4.8, "#2b2020")
-                c.ellipse(ex - 1, hy + 0.5, 1.4, 1.7, "#ffffff")
-                c.line([(ex - 5, hy - 8), (ex + 5, hy - 8.5)], "#4a3430", 2)
-            c.line([(hx - 5, hy + 13), (hx, hy + 15), (hx + 5, hy + 13)], "#a0524a", 2)
-            c.ellipse(hx - 15, hy + 9, 4.5, 2.6, (240, 140, 140, 100))
-            c.ellipse(hx + 15, hy + 9, 4.5, 2.6, (240, 140, 140, 100))
-
-    elif layer in ("top_tshirt", "top_longsleeve"):
-        long = layer == "top_longsleeve"
-        for a, b in p["arms"]:
-            end = b if long else (a[0] + (b[0] - a[0]) * 0.38, a[1] + (b[1] - a[1]) * 0.38)
-            c.capsule(a, end, 8, NEUTRAL_SHADE, OUTLINE)
-        c.rect(tx0 - 2, ty0 - 1, tx1 + 2, ty1 - 6, NEUTRAL, OUTLINE, radius=11)
-        if not back and not side:
-            c.poly([(hx - 7, ty0 - 1), (hx + 7, ty0 - 1), (hx, ty0 + 8)], NEUTRAL_SHADE, OUTLINE, 1.6)
-        c.line([(tx0 + 2, ty1 - 10), (tx1 - 2, ty1 - 10)], NEUTRAL_SHADE, 2)
-
-    elif layer in ("sleeve_tshirt", "sleeve_longsleeve"):
-        if p["front_arm"]:
-            a, b = p["front_arm"]
-            long = layer == "sleeve_longsleeve"
-            end = b if long else (a[0] + (b[0] - a[0]) * 0.38, a[1] + (b[1] - a[1]) * 0.38)
-            c.capsule(a, end, 8, NEUTRAL, OUTLINE)
-
-    elif layer in ("trousers_long", "trousers_shorts"):
-        short = layer == "trousers_shorts"
-        for a, b in p["legs"]:
-            end = b if not short else (a[0] + (b[0] - a[0]) * 0.42, a[1] + (b[1] - a[1]) * 0.42)
-            if not short:
-                end = (end[0], end[1] - 4)
-            c.capsule(a, end, 8.5, NEUTRAL, OUTLINE)
-        c.rect(tx0 + 1, ty1 - 12, tx1 - 1, ty1 + 4, NEUTRAL, OUTLINE, radius=6)
-
-    elif layer == "shoes":
-        for fx, fy, d in p["feet"]:
-            if d == 0:
-                c.ellipse(fx, fy, 9, 5.5, NEUTRAL, OUTLINE, 1.8)
-            else:
-                c.ellipse(fx, fy, 11, 5.5, NEUTRAL, OUTLINE, 1.8)
-
-    elif layer == "hair_short_front":
-        if back:
-            c.ellipse(hx, hy - 2, 25, 25, NEUTRAL, OUTLINE, 2)
-            c.ellipse(hx, hy + 12, 20, 9, NEUTRAL_SHADE)
-        elif side:
-            c.poly([(hx - 22, hy - 4), (hx - 18, hy - 22), (hx, hy - 29), (hx + 20, hy - 22), (hx + 26, hy - 2),
-                    (hx + 24, hy + 14), (hx + 8, hy + 8), (hx + 4, hy - 10), (hx - 12, hy - 12)], NEUTRAL, OUTLINE, 2)
-        else:
-            c.poly([(hx - 25, hy + 2), (hx - 22, hy - 18), (hx - 8, hy - 28), (hx + 10, hy - 28), (hx + 23, hy - 18),
-                    (hx + 25, hy + 2), (hx + 18, hy - 8), (hx + 4, hy - 12), (hx - 6, hy - 8), (hx - 16, hy - 10)],
-                   NEUTRAL, OUTLINE, 2)
-
-    elif layer == "hair_long_front":
-        if back:
-            c.ellipse(hx, hy - 2, 26, 26, NEUTRAL, OUTLINE, 2)
-        elif side:
-            c.poly([(hx - 22, hy - 2), (hx - 18, hy - 22), (hx, hy - 30), (hx + 22, hy - 22), (hx + 27, hy + 2),
-                    (hx + 25, hy + 18), (hx + 8, hy + 10), (hx + 2, hy - 10), (hx - 14, hy - 13)], NEUTRAL, OUTLINE, 2)
-        else:
-            c.poly([(hx - 26, hy + 14), (hx - 25, hy - 16), (hx - 8, hy - 29), (hx + 10, hy - 29), (hx + 25, hy - 16),
-                    (hx + 26, hy + 14), (hx + 20, hy - 6), (hx + 2, hy - 14), (hx - 12, hy - 6), (hx - 20, hy - 4)],
-                   NEUTRAL, OUTLINE, 2)
-
-    elif layer == "hair_long_back":
-        if back:
-            c.rect(hx - 25, hy - 6, hx + 25, hy + 58, NEUTRAL_SHADE, OUTLINE, radius=16)
-        elif side:
-            c.rect(hx + 4, hy - 10, hx + 30, hy + 52, NEUTRAL_SHADE, OUTLINE, radius=14)
-        else:
-            c.rect(hx - 28, hy - 10, hx + 28, hy + 50, NEUTRAL_SHADE, OUTLINE, radius=16)
-
-    elif layer == "hat_non_la":
-        straw, shade = "#e9d39a", "#c9ae6c"
-        top = hy - 50
-        c.poly([(hx - 46, hy - 10), (hx, top), (hx + 46, hy - 10), (hx, hy - 3)], straw, "#8c7442", 2)
-        c.line([(hx - 30, hy - 17), (hx + 30, hy - 17)], shade, 1.6)
-        c.line([(hx - 16, hy - 30), (hx + 16, hy - 30)], shade, 1.4)
-        if not back:
-            c.line([(hx - 18, hy - 8), (hx - 14, hy + 20)], "#b23a3a", 1.4)
-            c.line([(hx + 18, hy - 8), (hx + 14, hy + 20)], "#b23a3a", 1.4)
-
-    img = c.result()
-    if direction == "right":
-        img = img.transpose(Image.FLIP_LEFT_RIGHT)
-    return img
+FRAME, PIVOT, DIRECTIONS, ANIMS, COLS = avatar_art.FRAME, avatar_art.PIVOT, avatar_art.DIRECTIONS, avatar_art.ANIMS, avatar_art.COLS
 
 
 AVATAR_LAYERS = {
@@ -274,58 +106,102 @@ AVATAR_LAYERS = {
 
 def build_avatar(out_dir, manifest):
     os.makedirs(os.path.join(out_dir, "avatar"), exist_ok=True)
-    for asset_id, (layer, tint, slot) in AVATAR_LAYERS.items():
-        sheet = Image.new("RGBA", (FRAME * COLS, FRAME * len(DIRECTIONS)), (0, 0, 0, 0))
-        for row, d in enumerate(DIRECTIONS):
-            for anim, (start, count) in ANIMS.items():
-                for f in range(count):
-                    sheet.paste(draw_layer(layer, d, anim, f), ((start + f) * FRAME, row * FRAME))
+    items = list(AVATAR_LAYERS.items())
+    with ProcessPoolExecutor() as pool:
+        sheets = list(pool.map(avatar_art.render_sheet, [layer for _, (layer, _, _) in items]))
+    for (asset_id, (layer, tint, slot)), sheet in zip(items, sheets):
         rel = f"avatar/{asset_id.split('.', 1)[1]}.png"
         sheet.save(os.path.join(out_dir, rel), optimize=True)
-        manifest.append({
+        entry = {
             "id": asset_id, "path": rel, "kind": "avatar_layer_sheet", "slot": slot, "tint": tint,
             "width": sheet.width, "height": sheet.height, "frame_size": [FRAME, FRAME], "anchor": list(PIVOT),
             "directions": DIRECTIONS, "hframes": COLS, "vframes": len(DIRECTIONS),
             "animations": {k: {"start": v[0], "frames": v[1], "fps": 6 if k == "idle" else 10} for k, v in ANIMS.items()},
-        })
+        }
+        if tint:
+            entry["tint_base_level"] = round(avatar_art.BASE_LEVEL, 4)
+        manifest.append(entry)
 
 
 # ---------------------------------------------------------------- environment
 
-def noise_tile(size, base, var, seed, specks=None, blades=False):
+def _periodic_field(size, seed, terms):
+    """Smooth tileable noise in [-1, 1]: a sum of sines with integer frequencies (wraps at the tile edge)."""
+    import numpy as np
     rnd = random.Random(seed)
-    img = Image.new("RGBA", (size, size), rgba(base))
-    px = img.load()
-    for y in range(size):
-        for x in range(size):
-            n = (math.sin(x * 0.19 + seed) + math.sin(y * 0.23 + seed * 2) + math.sin((x + y) * 0.11)) / 3
-            r, g, b, a = px[x, y]
-            k = n * var + rnd.uniform(-var / 3, var / 3)
-            px[x, y] = (max(0, min(255, int(r + k))), max(0, min(255, int(g + k))), max(0, min(255, int(b + k))), 255)
-    d = ImageDraw.Draw(img)
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size * 2 * math.pi
+    f = np.zeros((size, size), np.float32)
+    total = 0.0
+    for _ in range(terms):
+        fx, fy = rnd.randint(-3, 3), rnd.randint(1, 3)
+        amp = 1.0 / math.hypot(fx, fy)
+        f += amp * np.sin(fx * x + fy * y + rnd.uniform(0, 2 * math.pi))
+        total += amp
+    return f / total
+
+
+def noise_tile(size, base, var, seed, specks=None, blades=None):
+    """Soft, tileable ground texture: low-frequency colour patches plus a few sparse details."""
+    import numpy as np
+    rnd = random.Random(seed)
+    field = _periodic_field(size, seed, 7)
+    fine = _periodic_field(size, seed + 100, 5)
+    col = np.array(rgba(base)[:3], np.float32)
+    k = (field * var + fine * var * 0.35)[..., None]
+    rgb = np.clip(col + k * np.array([0.85, 1.0, 0.7], np.float32), 0, 255)
+    img = Image.fromarray(np.concatenate([rgb, np.full((size, size, 1), 255, np.float32)], -1).astype(np.uint8), "RGBA")
+    big = Image.new("RGBA", (size * SS, size * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
     if specks:
         for _ in range(specks[0]):
-            x, y = rnd.randrange(size), rnd.randrange(size)
-            rr = rnd.uniform(1, specks[2])
+            x, y = rnd.uniform(0, size), rnd.uniform(0, size)
+            rr = rnd.uniform(0.8, specks[2])
             for ox in (-size, 0, size):
                 for oy in (-size, 0, size):
-                    d.ellipse([x + ox - rr, y + oy - rr, x + ox + rr, y + oy + rr], fill=rgba(specks[1], 160))
+                    cx, cy = (x + ox) * SS, (y + oy) * SS
+                    d.ellipse([cx - rr * SS, cy - rr * 0.8 * SS, cx + rr * SS, cy + rr * 0.8 * SS], fill=rgba(specks[1], 150))
     if blades:
-        for _ in range(70):
-            x, y = rnd.randrange(size), rnd.randrange(size)
-            col = rgba(blades, 150)
+        dark, light = blades
+        for _ in range(16):  # small grass tufts
+            x, y = rnd.uniform(0, size), rnd.uniform(0, size)
             for ox in (-size, 0, size):
                 for oy in (-size, 0, size):
-                    d.line([(x + ox, y + oy), (x + ox + rnd.uniform(-2, 2), y + oy - rnd.uniform(4, 8))], fill=col, width=1)
-    return img.filter(ImageFilter.SMOOTH)
+                    for j, dx in enumerate((-3, 0, 3)):
+                        bx, by = (x + ox + dx) * SS, (y + oy) * SS
+                        tip = (bx + dx * 0.8 * SS, by - (6 + (j == 1) * 3) * SS)
+                        d.line([(bx, by), tip], fill=rgba(dark if j != 1 else light, 170), width=int(1.4 * SS))
+    img.alpha_composite(big.resize((size, size), Image.LANCZOS))
+    return img
+
+
+def add_volume(img, depth=4, dark=0.82, light=1.08):
+    """Cel-shade a prop sprite: darken a band along its bottom-right edges, lift the top-left rim."""
+    import numpy as np
+    a = np.asarray(img).astype(np.float32)
+    alpha = a[..., 3]
+    solid = (alpha > 200).astype(np.float32)
+
+    def shifted(m, dx, dy):
+        out = np.zeros_like(m)
+        h, w = m.shape
+        out[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)] = m[max(0, dy):h - max(0, -dy), max(0, dx):w - max(0, -dx)]
+        return out
+
+    band = solid * (1 - shifted(solid, depth // 2, depth))
+    rim = solid * (1 - shifted(solid, -1, -2))
+    band_img = Image.fromarray((band * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))
+    band = np.asarray(band_img).astype(np.float32) / 255 * solid
+    factor = 1 - band * (1 - dark) + rim * (light - 1)
+    a[..., :3] = np.clip(a[..., :3] * factor[..., None], 0, 255)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
 def build_ground(out_dir, manifest):
     os.makedirs(os.path.join(out_dir, "ground"), exist_ok=True)
     S = 128
     tiles = {}
-    tiles["grass"] = noise_tile(S, "#7fb35a", 14, 1, specks=(26, "#a6cf72", 2.2), blades="#5b8f3e")
-    tiles["dirt"] = noise_tile(S, "#c9a575", 12, 2, specks=(40, "#a7845a", 1.8))
+    tiles["grass"] = noise_tile(S, "#86bc5c", 15, 1, specks=(10, "#a9d47a", 2.0), blades=("#5f9a42", "#9fcd6c"))
+    tiles["dirt"] = noise_tile(S, "#d2b07e", 10, 2, specks=(14, "#b08d60", 1.8))
     tiles["paddy"] = noise_tile(S, "#86b8a0", 10, 3)
     d = ImageDraw.Draw(tiles["paddy"])
     for row in range(0, S, 16):
@@ -346,7 +222,7 @@ def build_ground(out_dir, manifest):
     for i in range(0, S + 1, 32):
         d.line([(i, 0), (i, S)], fill=rgba("#c9bca3"), width=2)
         d.line([(0, i), (S, i)], fill=rgba("#c9bca3"), width=2)
-    tiles["asphalt"] = noise_tile(S, "#5b6066", 8, 6, specks=(60, "#6f757b", 1.2))
+    tiles["asphalt"] = noise_tile(S, "#5d636a", 5, 6, specks=(12, "#6c7279", 1.0))
     tiles["plaza"] = noise_tile(S, "#d8c3a3", 7, 7)
     d = ImageDraw.Draw(tiles["plaza"])
     for i in range(0, S + 1, 64):
@@ -581,10 +457,15 @@ PROP_ASSETS = {
 }
 
 
+FLAT_PROPS = {"farm_plot", "dock", "crosswalk", "flowers"}
+
+
 def build_props(out_dir, manifest):
     os.makedirs(os.path.join(out_dir, "env"), exist_ok=True)
     for asset_id, name in PROP_ASSETS.items():
         img, anchor = prop_image(name)
+        if name not in FLAT_PROPS:
+            img = add_volume(img)
         rel = f"env/{name}.png"
         img.save(os.path.join(out_dir, rel), optimize=True)
         manifest.append({"id": asset_id, "path": rel, "kind": "prop", "width": img.width, "height": img.height,
