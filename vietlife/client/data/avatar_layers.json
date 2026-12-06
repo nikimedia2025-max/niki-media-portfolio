@@ -1,0 +1,11 @@
+{
+  "kind": "avatar_layers",
+  "schema_version": 1,
+  "notes": "Back-to-front layer order from ART_BIBLE. arm_front and sleeve_front are side-view occlusion helpers (empty in front/back rows).",
+  "order": ["shadow", "rear_accessory", "rear_hair", "body", "trousers", "shoes", "top", "arm_front", "sleeve_front", "face", "front_hair", "hat", "front_accessory", "held_item", "effect"],
+  "direction_overrides": {
+    "up": { "move_after": [["rear_hair", "face"]] }
+  },
+  "direction_rows": { "down": 0, "left": 1, "right": 2, "up": 3 },
+  "default_slot_assets": { "shadow": "avatar.shadow" }
+}

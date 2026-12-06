@@ -1,0 +1,102 @@
+{
+  "kind": "businesses",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "notes": "Targets, not guaranteed returns. Profit = revenue - COGS - rent - wages - other costs.",
+  "marketplace_fee_bp_default": 400,
+  "marketplace_fee_bp_range": [
+    300,
+    500
+  ],
+  "entries": [
+    {
+      "id": "xe_ban_nuoc",
+      "name_key": "business.xe_ban_nuoc.name",
+      "capital_xu": "20000000",
+      "target_daily_profit_min_xu": "500000",
+      "target_daily_profit_max_xu": "1000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "quay_banh_mi",
+      "name_key": "business.quay_banh_mi.name",
+      "capital_xu": "50000000",
+      "target_daily_profit_min_xu": "1000000",
+      "target_daily_profit_max_xu": "2000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "quan_an_nho",
+      "name_key": "business.quan_an_nho.name",
+      "capital_xu": "100000000",
+      "target_daily_profit_min_xu": "2000000",
+      "target_daily_profit_max_xu": "3000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "tap_hoa",
+      "name_key": "business.tap_hoa.name",
+      "capital_xu": "200000000",
+      "target_daily_profit_min_xu": "3000000",
+      "target_daily_profit_max_xu": "5000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "quan_ca_phe",
+      "name_key": "business.quan_ca_phe.name",
+      "capital_xu": "500000000",
+      "target_daily_profit_min_xu": "5000000",
+      "target_daily_profit_max_xu": "10000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "shop_thoi_trang",
+      "name_key": "business.shop_thoi_trang.name",
+      "capital_xu": "1000000000",
+      "target_daily_profit_min_xu": "10000000",
+      "target_daily_profit_max_xu": "20000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "nha_hang",
+      "name_key": "business.nha_hang.name",
+      "capital_xu": "3000000000",
+      "target_daily_profit_min_xu": "20000000",
+      "target_daily_profit_max_xu": "40000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "sieu_thi_mini",
+      "name_key": "business.sieu_thi_mini.name",
+      "capital_xu": "5000000000",
+      "target_daily_profit_min_xu": "30000000",
+      "target_daily_profit_max_xu": "60000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "khach_san",
+      "name_key": "business.khach_san.name",
+      "capital_xu": "20000000000",
+      "target_daily_profit_min_xu": "100000000",
+      "target_daily_profit_max_xu": "200000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "khu_nghi_duong",
+      "name_key": "business.khu_nghi_duong.name",
+      "capital_xu": "100000000000",
+      "target_daily_profit_min_xu": "400000000",
+      "target_daily_profit_max_xu": "800000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "trung_tam_thuong_mai",
+      "name_key": "business.trung_tam_thuong_mai.name",
+      "capital_xu": "500000000000",
+      "target_daily_profit_min_xu": "1500000000",
+      "target_daily_profit_max_xu": "3000000000",
+      "release_scope": "post_mvp"
+    }
+  ]
+}

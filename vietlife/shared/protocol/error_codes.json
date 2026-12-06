@@ -1,0 +1,18 @@
+{
+  "kind": "error_codes",
+  "protocol_version": 1,
+  "notes": "Structured RPC error codes (master spec §8.3). Client and server must use exactly these strings. grpc maps to nkruntime.Codes.",
+  "codes": {
+    "INVALID_ARGUMENT": { "grpc": 3, "message_key": "error.invalid_argument" },
+    "UNAUTHENTICATED": { "grpc": 16, "message_key": "error.unauthenticated" },
+    "FORBIDDEN": { "grpc": 7, "message_key": "error.forbidden" },
+    "NOT_FOUND": { "grpc": 5, "message_key": "error.not_found" },
+    "INSUFFICIENT_FUNDS": { "grpc": 9, "message_key": "error.insufficient_funds" },
+    "INVENTORY_FULL": { "grpc": 9, "message_key": "error.inventory_full" },
+    "COOLDOWN": { "grpc": 9, "message_key": "error.cooldown" },
+    "NOT_READY": { "grpc": 9, "message_key": "error.not_ready" },
+    "CONFLICT": { "grpc": 10, "message_key": "error.conflict" },
+    "RATE_LIMITED": { "grpc": 8, "message_key": "error.rate_limited" },
+    "INTERNAL": { "grpc": 13, "message_key": "error.internal" }
+  }
+}

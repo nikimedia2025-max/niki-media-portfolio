@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/livestock.schema.json",
+  "title": "livestock",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries"
+  ],
+  "properties": {
+    "kind": {
+      "const": "livestock"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "purchase_price_xu",
+          "cycle_hours",
+          "gross_revenue_xu",
+          "margin_after_feed_xu",
+          "feed_cost_xu"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name_key": {
+            "$ref": "common.schema.json#/$defs/text_key"
+          },
+          "purchase_price_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "cycle_hours": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "gross_revenue_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "margin_after_feed_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "feed_cost_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "max_stored_cycles": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "release_scope": {
+            "enum": [
+              "mvp",
+              "mvp_optional",
+              "mvp_portal_only",
+              "post_mvp",
+              "post_mvp_cosmetic_travel",
+              "expansion"
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

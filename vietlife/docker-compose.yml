@@ -1,0 +1,65 @@
+# VIETLIFE local DEVELOPMENT backend (Phase 0). Not a production configuration.
+# Ports are bound to 127.0.0.1 only. Secrets come from .env (copy .env.example); the inline
+# defaults below are deliberately weak dev-only values and must never be used in production.
+name: vietlife-dev
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: nakama
+      POSTGRES_USER: ${POSTGRES_USER:-vietlife_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_only_change_me}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vietlife_dev} -d nakama"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  nakama:
+    image: heroiclabs/nakama:3.25.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -ecx
+      - >
+        /nakama/nakama migrate up --database.address "$${DB_ADDR}" &&
+        exec /nakama/nakama --name vietlife-dev1
+        --database.address "$${DB_ADDR}"
+        --logger.level INFO
+        --session.token_expiry_sec 7200
+        --socket.server_key "$${SERVER_KEY}"
+        --runtime.http_key "$${HTTP_KEY}"
+        --session.encryption_key "$${SESSION_KEY}"
+        --session.refresh_encryption_key "$${REFRESH_KEY}"
+        --console.username "$${CONSOLE_USER}"
+        --console.password "$${CONSOLE_PASSWORD}"
+        --runtime.js_entrypoint index.js
+    environment:
+      DB_ADDR: ${POSTGRES_USER:-vietlife_dev}:${POSTGRES_PASSWORD:-dev_only_change_me}@postgres:5432/nakama
+      SERVER_KEY: ${NAKAMA_SERVER_KEY:-dev_only_server_key}
+      HTTP_KEY: ${NAKAMA_HTTP_KEY:-dev_only_http_key}
+      SESSION_KEY: ${NAKAMA_SESSION_KEY:-dev_only_session_key}
+      REFRESH_KEY: ${NAKAMA_REFRESH_KEY:-dev_only_refresh_key}
+      CONSOLE_USER: ${NAKAMA_CONSOLE_USER:-admin}
+      CONSOLE_PASSWORD: ${NAKAMA_CONSOLE_PASSWORD:-dev_only_Password1}
+    volumes:
+      - ./server/build:/nakama/data/modules:ro
+    ports:
+      - "127.0.0.1:7349:7349"
+      - "127.0.0.1:7350:7350"
+      - "127.0.0.1:7351:7351"
+    healthcheck:
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:

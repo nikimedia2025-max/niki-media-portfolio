@@ -1,0 +1,89 @@
+{
+  "kind": "vehicles",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "walk_speed_units_per_second": 120,
+  "registration_fee_bp": 200,
+  "entries": [
+    {
+      "id": "bicycle",
+      "name_key": "vehicle.bicycle.name",
+      "price_xu": "2000000",
+      "speed_units_per_second": 180,
+      "brand": "fictional"
+    },
+    {
+      "id": "motorbike",
+      "name_key": "vehicle.motorbike.name",
+      "price_xu": "25000000",
+      "speed_units_per_second": 240,
+      "brand": "fictional"
+    },
+    {
+      "id": "scooter",
+      "name_key": "vehicle.scooter.name",
+      "price_xu": "80000000",
+      "speed_units_per_second": 240,
+      "brand": "fictional"
+    },
+    {
+      "id": "motorcycle",
+      "name_key": "vehicle.motorcycle.name",
+      "price_xu": "300000000",
+      "speed_units_per_second": 240,
+      "brand": "fictional"
+    },
+    {
+      "id": "standard_car",
+      "name_key": "vehicle.standard_car.name",
+      "price_xu": "600000000",
+      "speed_units_per_second": 280,
+      "brand": "fictional"
+    },
+    {
+      "id": "luxury_car",
+      "name_key": "vehicle.luxury_car.name",
+      "price_xu": "3000000000",
+      "speed_units_per_second": 280,
+      "brand": "fictional"
+    },
+    {
+      "id": "ultra_luxury_car",
+      "name_key": "vehicle.ultra_luxury_car.name",
+      "price_xu": "10000000000",
+      "speed_units_per_second": 280,
+      "brand": "fictional"
+    },
+    {
+      "id": "supercar",
+      "name_key": "vehicle.supercar.name",
+      "price_xu": "30000000000",
+      "speed_units_per_second": 280,
+      "brand": "fictional"
+    },
+    {
+      "id": "hypercar",
+      "name_key": "vehicle.hypercar.name",
+      "price_xu": "100000000000",
+      "speed_units_per_second": 280,
+      "brand": "fictional"
+    },
+    {
+      "id": "yacht",
+      "name_key": "vehicle.yacht.name",
+      "price_xu": "200000000000",
+      "speed_units_per_second": null,
+      "brand": "fictional",
+      "release_scope": "post_mvp_cosmetic_travel"
+    },
+    {
+      "id": "private_jet",
+      "name_key": "vehicle.private_jet.name",
+      "price_xu": "500000000000",
+      "speed_units_per_second": null,
+      "brand": "fictional",
+      "release_scope": "post_mvp_cosmetic_travel"
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/npcs.schema.json",
+  "title": "npcs",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries"
+  ],
+  "properties": {
+    "kind": {
+      "const": "npcs"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "interaction_radius",
+          "appearance",
+          "dialogue"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name_key": {
+            "$ref": "common.schema.json#/$defs/text_key"
+          },
+          "role": {
+            "type": "string"
+          },
+          "interaction_radius": {
+            "type": "number",
+            "minimum": 16,
+            "maximum": 400
+          },
+          "appearance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "skin_tone",
+              "equipment"
+            ],
+            "properties": {
+              "skin_tone": {
+                "$ref": "common.schema.json#/$defs/color"
+              },
+              "equipment": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "common.schema.json#/$defs/id"
+                }
+              },
+              "dyes": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "common.schema.json#/$defs/color"
+                }
+              }
+            }
+          },
+          "dialogue": {
+            "type": "object",
+            "required": [
+              "start"
+            ],
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text_key",
+                "options"
+              ],
+              "properties": {
+                "text_key": {
+                  "$ref": "common.schema.json#/$defs/text_key"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "text_key"
+                    ],
+                    "properties": {
+                      "text_key": {
+                        "$ref": "common.schema.json#/$defs/text_key"
+                      },
+                      "next": {
+                        "type": "string"
+                      },
+                      "end": {
+                        "type": "boolean"
+                      },
+                      "action": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "type"
+                        ],
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "travel"
+                            ]
+                          },
+                          "portal_id": {
+                            "$ref": "common.schema.json#/$defs/id"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

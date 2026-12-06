@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/protocol/rpc_envelope.schema.json",
+  "title": "VIETLIFE RPC envelopes (protocol v1, draft for Phase 2+)",
+  "$defs": {
+    "mutation_request": {
+      "type": "object",
+      "required": ["protocol_version", "request_id", "idempotency_key", "payload"],
+      "additionalProperties": false,
+      "properties": {
+        "protocol_version": { "const": 1 },
+        "request_id": { "type": "string", "format": "uuid" },
+        "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "payload": { "type": "object" }
+      }
+    },
+    "query_request": {
+      "type": "object",
+      "required": ["protocol_version"],
+      "additionalProperties": false,
+      "properties": { "protocol_version": { "const": 1 }, "payload": { "type": "object" } }
+    },
+    "response": {
+      "type": "object",
+      "required": ["ok", "protocol_version"],
+      "additionalProperties": false,
+      "properties": {
+        "ok": { "type": "boolean" },
+        "protocol_version": { "const": 1 },
+        "error": { "type": "string", "description": "one of error_codes.json codes when ok=false" },
+        "revision": { "type": "integer", "minimum": 0 },
+        "result_reference": { "type": "string" },
+        "data": { "type": "object" }
+      }
+    }
+  }
+}

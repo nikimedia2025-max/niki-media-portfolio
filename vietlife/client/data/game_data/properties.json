@@ -1,0 +1,74 @@
+{
+  "kind": "properties",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "resale_appraisal_bp": 7000,
+  "notes": "Garden house, apartment, standard villa prices newly proposed.",
+  "entries": [
+    {
+      "id": "rental_room",
+      "name_key": "property.rental_room.name",
+      "price_xu": "5000000",
+      "rental": true,
+      "rental_period_days": 30,
+      "proposed_new": false
+    },
+    {
+      "id": "small_rural_house",
+      "name_key": "property.small_rural_house.name",
+      "price_xu": "100000000",
+      "rental": false,
+      "proposed_new": false
+    },
+    {
+      "id": "garden_house",
+      "name_key": "property.garden_house.name",
+      "price_xu": "300000000",
+      "rental": false,
+      "proposed_new": true
+    },
+    {
+      "id": "apartment",
+      "name_key": "property.apartment.name",
+      "price_xu": "800000000",
+      "rental": false,
+      "proposed_new": true
+    },
+    {
+      "id": "townhouse",
+      "name_key": "property.townhouse.name",
+      "price_xu": "2000000000",
+      "rental": false,
+      "proposed_new": false
+    },
+    {
+      "id": "villa_standard",
+      "name_key": "property.villa_standard.name",
+      "price_xu": "10000000000",
+      "rental": false,
+      "proposed_new": true
+    },
+    {
+      "id": "penthouse",
+      "name_key": "property.penthouse.name",
+      "price_xu": "20000000000",
+      "rental": false,
+      "proposed_new": false
+    },
+    {
+      "id": "luxury_villa",
+      "name_key": "property.luxury_villa.name",
+      "price_xu": "50000000000",
+      "rental": false,
+      "proposed_new": false
+    },
+    {
+      "id": "private_estate",
+      "name_key": "property.private_estate.name",
+      "price_xu": "500000000000",
+      "rental": false,
+      "proposed_new": false
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/fishing_rods.schema.json",
+  "title": "fishing_rods",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries",
+    "recovery_seconds",
+    "baits",
+    "spots"
+  ],
+  "properties": {
+    "kind": {
+      "const": "fishing_rods"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "price_xu",
+          "cast_seconds",
+          "success_bp",
+          "required_fishing_skill"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name_key": {
+            "$ref": "common.schema.json#/$defs/text_key"
+          },
+          "price_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "cast_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "success_bp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "required_fishing_skill": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "recovery_seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "baits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "price_xu"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name_key": {
+            "$ref": "common.schema.json#/$defs/text_key"
+          },
+          "price_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "effect": {
+            "type": "null"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "spots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "entry_fee_xu"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name_key": {
+            "$ref": "common.schema.json#/$defs/text_key"
+          },
+          "entry_fee_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

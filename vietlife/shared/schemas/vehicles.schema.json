@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/vehicles.schema.json",
+  "title": "vehicles",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries",
+    "walk_speed_units_per_second"
+  ],
+  "properties": {
+    "kind": {
+      "const": "vehicles"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "price_xu",
+          "speed_units_per_second",
+          "brand"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name_key": {
+            "$ref": "common.schema.json#/$defs/text_key"
+          },
+          "price_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "speed_units_per_second": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "brand": {
+            "const": "fictional"
+          },
+          "release_scope": {
+            "enum": [
+              "mvp",
+              "mvp_optional",
+              "mvp_portal_only",
+              "post_mvp",
+              "post_mvp_cosmetic_travel",
+              "expansion"
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "walk_speed_units_per_second": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "registration_fee_bp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    }
+  }
+}

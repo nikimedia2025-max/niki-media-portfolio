@@ -1,0 +1,48 @@
+{
+  "kind": "vip",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "notes": "Cosmetic/convenience only. No income multiplier. Price unset pending owner decision.",
+  "entries": [
+    {
+      "id": "free",
+      "name_key": "vip.free.name",
+      "wardrobe_capacity_bonus_percent": 0,
+      "saved_outfits": 3,
+      "name_effect": false,
+      "exclusive_furniture": false,
+      "entrance_effect": false
+    },
+    {
+      "id": "silver",
+      "name_key": "vip.silver.name",
+      "wardrobe_capacity_bonus_percent": 20,
+      "saved_outfits": 5,
+      "name_effect": false,
+      "exclusive_furniture": false,
+      "entrance_effect": false,
+      "price": null
+    },
+    {
+      "id": "gold",
+      "name_key": "vip.gold.name",
+      "wardrobe_capacity_bonus_percent": 50,
+      "saved_outfits": 10,
+      "name_effect": true,
+      "exclusive_furniture": true,
+      "entrance_effect": false,
+      "price": null
+    },
+    {
+      "id": "diamond",
+      "name_key": "vip.diamond.name",
+      "wardrobe_capacity_bonus_percent": 100,
+      "saved_outfits": 20,
+      "name_effect": true,
+      "exclusive_furniture": true,
+      "entrance_effect": true,
+      "price": null
+    }
+  ]
+}

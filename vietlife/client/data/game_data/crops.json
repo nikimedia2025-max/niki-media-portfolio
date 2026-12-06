@@ -1,0 +1,130 @@
+{
+  "kind": "crops",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "notes": "gross_sale_xu_per_plot is total NPC sale per plot. No watering bonus in MVP. Growth uses UTC server time.",
+  "entries": [
+    {
+      "id": "rau_cai",
+      "name_key": "crop.rau_cai.name",
+      "grow_seconds": 300,
+      "seed_item_id": "seed_rau_cai",
+      "seed_price_xu": "5000",
+      "gross_sale_xu_per_plot": "12000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 1,
+      "farm_xp_per_harvest": 1
+    },
+    {
+      "id": "xa_lach",
+      "name_key": "crop.xa_lach.name",
+      "grow_seconds": 600,
+      "seed_item_id": "seed_xa_lach",
+      "seed_price_xu": "8000",
+      "gross_sale_xu_per_plot": "22000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 1,
+      "farm_xp_per_harvest": 1
+    },
+    {
+      "id": "ca_chua",
+      "name_key": "crop.ca_chua.name",
+      "grow_seconds": 1200,
+      "seed_item_id": "seed_ca_chua",
+      "seed_price_xu": "15000",
+      "gross_sale_xu_per_plot": "42000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 2,
+      "farm_xp_per_harvest": 1
+    },
+    {
+      "id": "bap",
+      "name_key": "crop.bap.name",
+      "grow_seconds": 1800,
+      "seed_item_id": "seed_bap",
+      "seed_price_xu": "25000",
+      "gross_sale_xu_per_plot": "65000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 3,
+      "farm_xp_per_harvest": 1
+    },
+    {
+      "id": "lua",
+      "name_key": "crop.lua.name",
+      "grow_seconds": 3600,
+      "seed_item_id": "seed_lua",
+      "seed_price_xu": "40000",
+      "gross_sale_xu_per_plot": "115000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 4,
+      "farm_xp_per_harvest": 1
+    },
+    {
+      "id": "khoai_lang",
+      "name_key": "crop.khoai_lang.name",
+      "grow_seconds": 7200,
+      "seed_item_id": "seed_khoai_lang",
+      "seed_price_xu": "70000",
+      "gross_sale_xu_per_plot": "210000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 5,
+      "farm_xp_per_harvest": 1
+    },
+    {
+      "id": "dua_hau",
+      "name_key": "crop.dua_hau.name",
+      "grow_seconds": 14400,
+      "seed_item_id": "seed_dua_hau",
+      "seed_price_xu": "150000",
+      "gross_sale_xu_per_plot": "450000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 6,
+      "farm_xp_per_harvest": 1
+    },
+    {
+      "id": "thanh_long",
+      "name_key": "crop.thanh_long.name",
+      "grow_seconds": 28800,
+      "seed_item_id": "seed_thanh_long",
+      "seed_price_xu": "250000",
+      "gross_sale_xu_per_plot": "900000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 7,
+      "farm_xp_per_harvest": 1
+    },
+    {
+      "id": "xoai",
+      "name_key": "crop.xoai.name",
+      "grow_seconds": 43200,
+      "seed_item_id": "seed_xoai",
+      "seed_price_xu": "400000",
+      "gross_sale_xu_per_plot": "1500000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 8,
+      "farm_xp_per_harvest": 1
+    },
+    {
+      "id": "mit",
+      "name_key": "crop.mit.name",
+      "grow_seconds": 64800,
+      "seed_item_id": "seed_mit",
+      "seed_price_xu": "600000",
+      "gross_sale_xu_per_plot": "2300000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 9,
+      "farm_xp_per_harvest": 1
+    },
+    {
+      "id": "sau_rieng",
+      "name_key": "crop.sau_rieng.name",
+      "grow_seconds": 86400,
+      "seed_item_id": "seed_sau_rieng",
+      "seed_price_xu": "1000000",
+      "gross_sale_xu_per_plot": "3500000",
+      "harvest_quantity": 1,
+      "required_farm_skill": 10,
+      "farm_xp_per_harvest": 1
+    }
+  ]
+}

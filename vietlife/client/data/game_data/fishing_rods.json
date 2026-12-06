@@ -1,0 +1,93 @@
+{
+  "kind": "fishing_rods",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "recovery_seconds": 30,
+  "baits": [
+    {
+      "id": "bait_basic",
+      "name_key": "bait.basic.name",
+      "price_xu": "10000",
+      "effect": null
+    },
+    {
+      "id": "bait_special",
+      "name_key": "bait.special.name",
+      "price_xu": "25000",
+      "effect": null,
+      "enabled": false
+    },
+    {
+      "id": "bait_large",
+      "name_key": "bait.large.name",
+      "price_xu": "50000",
+      "effect": null,
+      "enabled": false
+    }
+  ],
+  "spots": [
+    {
+      "id": "public_lake",
+      "name_key": "fishing.spot.public_lake",
+      "entry_fee_xu": "0"
+    },
+    {
+      "id": "pro_lake",
+      "name_key": "fishing.spot.pro_lake",
+      "entry_fee_xu": "200000",
+      "enabled": false
+    }
+  ],
+  "notes": "success_bp = basis points (6500 = 65%). Cycle = cast_seconds + recovery_seconds (balancing decision, pending approval).",
+  "entries": [
+    {
+      "id": "can_tre",
+      "name_key": "rod.can_tre.name",
+      "price_xu": "0",
+      "cast_seconds": 120,
+      "success_bp": 6500,
+      "required_fishing_skill": 1
+    },
+    {
+      "id": "pho_thong",
+      "name_key": "rod.pho_thong.name",
+      "price_xu": "5000000",
+      "cast_seconds": 110,
+      "success_bp": 7000,
+      "required_fishing_skill": 2
+    },
+    {
+      "id": "carbon",
+      "name_key": "rod.carbon.name",
+      "price_xu": "25000000",
+      "cast_seconds": 100,
+      "success_bp": 7500,
+      "required_fishing_skill": 4
+    },
+    {
+      "id": "chuyen_nghiep",
+      "name_key": "rod.chuyen_nghiep.name",
+      "price_xu": "100000000",
+      "cast_seconds": 90,
+      "success_bp": 8000,
+      "required_fishing_skill": 6
+    },
+    {
+      "id": "cao_cap",
+      "name_key": "rod.cao_cap.name",
+      "price_xu": "500000000",
+      "cast_seconds": 80,
+      "success_bp": 8500,
+      "required_fishing_skill": 8
+    },
+    {
+      "id": "huyen_thoai",
+      "name_key": "rod.huyen_thoai.name",
+      "price_xu": "2000000000",
+      "cast_seconds": 75,
+      "success_bp": 9000,
+      "required_fishing_skill": 10
+    }
+  ]
+}

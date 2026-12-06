@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/premium_products.schema.json",
+  "title": "premium_products",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries",
+    "reference_rate_xu_per_vnd"
+  ],
+  "properties": {
+    "kind": {
+      "const": "premium_products"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "nominal_vnd",
+          "base_xu",
+          "bonus_enabled",
+          "enabled",
+          "store_skus"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "nominal_vnd": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "base_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "proposed_bonus_percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "bonus_enabled": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "store_skus": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "apple",
+              "google"
+            ],
+            "properties": {
+              "apple": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "google": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "reference_rate_xu_per_vnd": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

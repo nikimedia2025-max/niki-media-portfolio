@@ -1,0 +1,353 @@
+{
+  "kind": "npcs",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE prototype authoring (Phase 1)",
+  "notes": "Dialogue text lives in localization catalogs; nodes reference keys only.",
+  "entries": [
+    {
+      "id": "bac_ba",
+      "name_key": "npc.bac_ba.name",
+      "role": "farm",
+      "interaction_radius": 110,
+      "appearance": {
+        "skin_tone": "#c98e64",
+        "equipment": {
+          "body": "body_base_a",
+          "hair": "hair_short_01",
+          "top": "top_longsleeve",
+          "trousers": "trousers_long_basic",
+          "shoes": "shoes_sandal",
+          "hat": "hat_non_la"
+        },
+        "dyes": {
+          "hair": "#9a9a9a",
+          "top": "#4f6d3a",
+          "trousers": "#3b3b3b",
+          "shoes": "#5b4636"
+        }
+      },
+      "dialogue": {
+        "start": {
+          "text_key": "npc.bac_ba.greet",
+          "options": [
+            {
+              "text_key": "npc.bac_ba.opt_farm",
+              "next": "farm"
+            },
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        },
+        "farm": {
+          "text_key": "npc.bac_ba.farm_info",
+          "options": [
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "co_hai",
+      "name_key": "npc.co_hai.name",
+      "role": "tea_vendor",
+      "interaction_radius": 110,
+      "appearance": {
+        "skin_tone": "#e0ac82",
+        "equipment": {
+          "body": "body_base_a",
+          "hair": "hair_long_01",
+          "top": "top_longsleeve",
+          "trousers": "trousers_long_basic",
+          "shoes": "shoes_sandal"
+        },
+        "dyes": {
+          "hair": "#2b1d16",
+          "top": "#b5523b",
+          "trousers": "#2f2f45",
+          "shoes": "#5b4636"
+        }
+      },
+      "dialogue": {
+        "start": {
+          "text_key": "npc.co_hai.greet",
+          "options": [
+            {
+              "text_key": "npc.co_hai.opt_tips",
+              "next": "tips"
+            },
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        },
+        "tips": {
+          "text_key": "npc.co_hai.tips",
+          "options": [
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "chu_tu",
+      "name_key": "npc.chu_tu.name",
+      "role": "fishing_tackle",
+      "interaction_radius": 110,
+      "appearance": {
+        "skin_tone": "#a8714d",
+        "equipment": {
+          "body": "body_base_a",
+          "hair": "hair_short_01",
+          "top": "top_tshirt_basic",
+          "trousers": "trousers_shorts",
+          "shoes": "shoes_sandal"
+        },
+        "dyes": {
+          "hair": "#1d1d1d",
+          "top": "#2f6f8f",
+          "trousers": "#55606b",
+          "shoes": "#5b4636"
+        }
+      },
+      "dialogue": {
+        "start": {
+          "text_key": "npc.chu_tu.greet",
+          "options": [
+            {
+              "text_key": "npc.chu_tu.opt_fish",
+              "next": "fish"
+            },
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        },
+        "fish": {
+          "text_key": "npc.chu_tu.fish_info",
+          "options": [
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "anh_nam_ticket",
+      "name_key": "npc.anh_nam_ticket.name",
+      "role": "bus_ticket",
+      "interaction_radius": 120,
+      "appearance": {
+        "skin_tone": "#d9a27a",
+        "equipment": {
+          "body": "body_base_a",
+          "hair": "hair_short_01",
+          "top": "top_tshirt_basic",
+          "trousers": "trousers_long_basic",
+          "shoes": "shoes_sandal"
+        },
+        "dyes": {
+          "hair": "#20160f",
+          "top": "#e0a526",
+          "trousers": "#2d4a6b",
+          "shoes": "#5b4636"
+        }
+      },
+      "dialogue": {
+        "start": {
+          "text_key": "npc.anh_nam_ticket.greet",
+          "options": [
+            {
+              "text_key": "npc.anh_nam_ticket.opt_city",
+              "action": {
+                "type": "travel",
+                "portal_id": "rural_to_city"
+              }
+            },
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "anh_nam_ticket_city",
+      "name_key": "npc.anh_nam_ticket.name",
+      "role": "bus_ticket",
+      "interaction_radius": 120,
+      "appearance": {
+        "skin_tone": "#d9a27a",
+        "equipment": {
+          "body": "body_base_a",
+          "hair": "hair_short_01",
+          "top": "top_tshirt_basic",
+          "trousers": "trousers_long_basic",
+          "shoes": "shoes_sandal"
+        },
+        "dyes": {
+          "hair": "#20160f",
+          "top": "#e0a526",
+          "trousers": "#2d4a6b",
+          "shoes": "#5b4636"
+        }
+      },
+      "dialogue": {
+        "start": {
+          "text_key": "npc.anh_nam_ticket_city.greet",
+          "options": [
+            {
+              "text_key": "npc.anh_nam_ticket_city.opt_rural",
+              "action": {
+                "type": "travel",
+                "portal_id": "city_to_rural"
+              }
+            },
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "chi_lan_fashion",
+      "name_key": "npc.chi_lan_fashion.name",
+      "role": "fashion_shop",
+      "interaction_radius": 110,
+      "appearance": {
+        "skin_tone": "#f0c29b",
+        "equipment": {
+          "body": "body_base_a",
+          "hair": "hair_long_01",
+          "top": "top_tshirt_basic",
+          "trousers": "trousers_long_basic",
+          "shoes": "shoes_sandal"
+        },
+        "dyes": {
+          "hair": "#6b3a2a",
+          "top": "#d65a8a",
+          "trousers": "#f2efe6",
+          "shoes": "#5b4636"
+        }
+      },
+      "dialogue": {
+        "start": {
+          "text_key": "npc.chi_lan_fashion.greet",
+          "options": [
+            {
+              "text_key": "npc.chi_lan_fashion.opt_shop",
+              "next": "shop"
+            },
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        },
+        "shop": {
+          "text_key": "npc.chi_lan_fashion.shop_soon",
+          "options": [
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "minh_barista",
+      "name_key": "npc.minh_barista.name",
+      "role": "cafe",
+      "interaction_radius": 110,
+      "appearance": {
+        "skin_tone": "#e4b38c",
+        "equipment": {
+          "body": "body_base_a",
+          "hair": "hair_short_01",
+          "top": "top_longsleeve",
+          "trousers": "trousers_long_basic",
+          "shoes": "shoes_sandal"
+        },
+        "dyes": {
+          "hair": "#3b2a20",
+          "top": "#f4ede1",
+          "trousers": "#3a2b22",
+          "shoes": "#5b4636"
+        }
+      },
+      "dialogue": {
+        "start": {
+          "text_key": "npc.minh_barista.greet",
+          "options": [
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "anh_hung_jobs",
+      "name_key": "npc.anh_hung_jobs.name",
+      "role": "job_board",
+      "interaction_radius": 110,
+      "appearance": {
+        "skin_tone": "#c48a62",
+        "equipment": {
+          "body": "body_base_a",
+          "hair": "hair_short_01",
+          "top": "top_longsleeve",
+          "trousers": "trousers_long_basic",
+          "shoes": "shoes_sandal"
+        },
+        "dyes": {
+          "hair": "#151515",
+          "top": "#3c5a8a",
+          "trousers": "#2a2a2a",
+          "shoes": "#5b4636"
+        }
+      },
+      "dialogue": {
+        "start": {
+          "text_key": "npc.anh_hung_jobs.greet",
+          "options": [
+            {
+              "text_key": "npc.anh_hung_jobs.opt_job",
+              "next": "job"
+            },
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        },
+        "job": {
+          "text_key": "npc.anh_hung_jobs.delivery_soon",
+          "options": [
+            {
+              "text_key": "dialog.bye",
+              "end": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

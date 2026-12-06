@@ -1,0 +1,130 @@
+{
+  "kind": "premium_products",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "reference_rate_xu_per_vnd": 10000,
+  "notes": "Bonuses disabled until approved. High-value packs disabled pending review. Grants come from verified SKU entitlement only, never client-entered VND. No real payments in Phases 0-1.",
+  "entries": [
+    {
+      "id": "xu_pack_10000",
+      "nominal_vnd": 10000,
+      "base_xu": "100000000",
+      "proposed_bonus_percent": 0,
+      "bonus_enabled": false,
+      "enabled": true,
+      "store_skus": {
+        "apple": null,
+        "google": null
+      }
+    },
+    {
+      "id": "xu_pack_20000",
+      "nominal_vnd": 20000,
+      "base_xu": "200000000",
+      "proposed_bonus_percent": 0,
+      "bonus_enabled": false,
+      "enabled": true,
+      "store_skus": {
+        "apple": null,
+        "google": null
+      }
+    },
+    {
+      "id": "xu_pack_50000",
+      "nominal_vnd": 50000,
+      "base_xu": "500000000",
+      "proposed_bonus_percent": 2,
+      "bonus_enabled": false,
+      "enabled": true,
+      "store_skus": {
+        "apple": null,
+        "google": null
+      }
+    },
+    {
+      "id": "xu_pack_100000",
+      "nominal_vnd": 100000,
+      "base_xu": "1000000000",
+      "proposed_bonus_percent": 3,
+      "bonus_enabled": false,
+      "enabled": true,
+      "store_skus": {
+        "apple": null,
+        "google": null
+      }
+    },
+    {
+      "id": "xu_pack_200000",
+      "nominal_vnd": 200000,
+      "base_xu": "2000000000",
+      "proposed_bonus_percent": 5,
+      "bonus_enabled": false,
+      "enabled": true,
+      "store_skus": {
+        "apple": null,
+        "google": null
+      }
+    },
+    {
+      "id": "xu_pack_500000",
+      "nominal_vnd": 500000,
+      "base_xu": "5000000000",
+      "proposed_bonus_percent": 7,
+      "bonus_enabled": false,
+      "enabled": true,
+      "store_skus": {
+        "apple": null,
+        "google": null
+      }
+    },
+    {
+      "id": "xu_pack_1000000",
+      "nominal_vnd": 1000000,
+      "base_xu": "10000000000",
+      "proposed_bonus_percent": 10,
+      "bonus_enabled": false,
+      "enabled": true,
+      "store_skus": {
+        "apple": null,
+        "google": null
+      }
+    },
+    {
+      "id": "xu_pack_2000000",
+      "nominal_vnd": 2000000,
+      "base_xu": "20000000000",
+      "proposed_bonus_percent": 12,
+      "bonus_enabled": false,
+      "enabled": false,
+      "store_skus": {
+        "apple": null,
+        "google": null
+      }
+    },
+    {
+      "id": "xu_pack_5000000",
+      "nominal_vnd": 5000000,
+      "base_xu": "50000000000",
+      "proposed_bonus_percent": 15,
+      "bonus_enabled": false,
+      "enabled": false,
+      "store_skus": {
+        "apple": null,
+        "google": null
+      }
+    },
+    {
+      "id": "xu_pack_10000000",
+      "nominal_vnd": 10000000,
+      "base_xu": "100000000000",
+      "proposed_bonus_percent": 0,
+      "bonus_enabled": false,
+      "enabled": false,
+      "store_skus": {
+        "apple": null,
+        "google": null
+      }
+    }
+  ]
+}

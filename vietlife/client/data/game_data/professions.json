@@ -1,0 +1,77 @@
+{
+  "kind": "professions",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "notes": "Only delivery is specified for MVP (Phase 3). Others are hourly targets only.",
+  "entries": [
+    {
+      "id": "delivery",
+      "name_key": "job.delivery.name",
+      "release_scope": "mvp",
+      "required_level": 1,
+      "required_skill": null,
+      "task_duration_seconds": 300,
+      "reward_xu": "100000",
+      "skill_xp": 1,
+      "cooldown_seconds": 0,
+      "inputs": [],
+      "success_criteria": "validated_npc_route",
+      "target_net_xu_per_hour": "1200000"
+    },
+    {
+      "id": "basic_farming",
+      "name_key": "job.basic_farming.name",
+      "release_scope": "post_mvp",
+      "target_net_xu_per_hour": "500000"
+    },
+    {
+      "id": "factory",
+      "name_key": "job.factory.name",
+      "release_scope": "post_mvp",
+      "target_net_xu_per_hour": "800000"
+    },
+    {
+      "id": "waiter",
+      "name_key": "job.waiter.name",
+      "release_scope": "post_mvp",
+      "target_net_xu_per_hour": "900000"
+    },
+    {
+      "id": "fishing_baseline",
+      "name_key": "job.fishing_baseline.name",
+      "release_scope": "post_mvp",
+      "target_net_xu_per_hour": "1000000"
+    },
+    {
+      "id": "barista",
+      "name_key": "job.barista.name",
+      "release_scope": "post_mvp",
+      "target_net_xu_per_hour": "1500000"
+    },
+    {
+      "id": "chef",
+      "name_key": "job.chef.name",
+      "release_scope": "post_mvp",
+      "target_net_xu_per_hour": "1800000"
+    },
+    {
+      "id": "driver",
+      "name_key": "job.driver.name",
+      "release_scope": "post_mvp",
+      "target_net_xu_per_hour": "2000000"
+    },
+    {
+      "id": "advanced_fishing",
+      "name_key": "job.advanced_fishing.name",
+      "release_scope": "post_mvp",
+      "target_net_xu_per_hour": "2000000"
+    },
+    {
+      "id": "expert",
+      "name_key": "job.expert.name",
+      "release_scope": "post_mvp",
+      "target_net_xu_per_hour": "3000000"
+    }
+  ]
+}

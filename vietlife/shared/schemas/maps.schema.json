@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/maps.schema.json",
+  "title": "maps",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries"
+  ],
+  "properties": {
+    "kind": {
+      "const": "maps"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name_key",
+              "release_scope",
+              "bounds",
+              "grid_size",
+              "room_capacity",
+              "ground",
+              "collision",
+              "props",
+              "spawn_points",
+              "portals",
+              "npcs"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "name_key": {
+                "$ref": "common.schema.json#/$defs/text_key"
+              },
+              "release_scope": {
+                "enum": [
+                  "mvp",
+                  "mvp_optional",
+                  "mvp_portal_only",
+                  "post_mvp",
+                  "post_mvp_cosmetic_travel",
+                  "expansion"
+                ]
+              },
+              "bounds": {
+                "$ref": "common.schema.json#/$defs/rect"
+              },
+              "grid_size": {
+                "type": "integer",
+                "minimum": 8
+              },
+              "room_capacity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              },
+              "ambient_sound": {
+                "type": "string"
+              },
+              "weather_profile": {
+                "type": "string"
+              },
+              "asset_bundle": {
+                "type": "string"
+              },
+              "palette": {
+                "type": "string"
+              },
+              "ground": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "base",
+                  "regions"
+                ],
+                "properties": {
+                  "base": {
+                    "$ref": "common.schema.json#/$defs/id"
+                  },
+                  "regions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "tile",
+                        "rect"
+                      ],
+                      "properties": {
+                        "tile": {
+                          "$ref": "common.schema.json#/$defs/id"
+                        },
+                        "rect": {
+                          "$ref": "common.schema.json#/$defs/rect"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "collision": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "rect"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "rect": {
+                      "$ref": "common.schema.json#/$defs/rect"
+                    }
+                  }
+                }
+              },
+              "props": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "type",
+                    "pos"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "$ref": "common.schema.json#/$defs/id"
+                    },
+                    "pos": {
+                      "$ref": "common.schema.json#/$defs/vec2"
+                    }
+                  }
+                }
+              },
+              "spawn_points": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "pos"
+                  ],
+                  "properties": {
+                    "id": {
+                      "$ref": "common.schema.json#/$defs/id"
+                    },
+                    "pos": {
+                      "$ref": "common.schema.json#/$defs/vec2"
+                    }
+                  }
+                }
+              },
+              "portals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "rect",
+                    "destination_map",
+                    "destination_spawn",
+                    "max_use_distance"
+                  ],
+                  "properties": {
+                    "id": {
+                      "$ref": "common.schema.json#/$defs/id"
+                    },
+                    "rect": {
+                      "$ref": "common.schema.json#/$defs/rect"
+                    },
+                    "destination_map": {
+                      "$ref": "common.schema.json#/$defs/id"
+                    },
+                    "destination_spawn": {
+                      "$ref": "common.schema.json#/$defs/id"
+                    },
+                    "label_key": {
+                      "$ref": "common.schema.json#/$defs/text_key"
+                    },
+                    "max_use_distance": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "npcs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "npc_id",
+                    "pos"
+                  ],
+                  "properties": {
+                    "npc_id": {
+                      "$ref": "common.schema.json#/$defs/id"
+                    },
+                    "pos": {
+                      "$ref": "common.schema.json#/$defs/vec2"
+                    },
+                    "facing": {
+                      "enum": [
+                        "down",
+                        "left",
+                        "right",
+                        "up"
+                      ]
+                    }
+                  }
+                }
+              },
+              "interactive_objects": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sub_zones": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "rect"
+                  ],
+                  "properties": {
+                    "id": {
+                      "$ref": "common.schema.json#/$defs/id"
+                    },
+                    "rect": {
+                      "$ref": "common.schema.json#/$defs/rect"
+                    },
+                    "name_key": {
+                      "$ref": "common.schema.json#/$defs/text_key"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name_key",
+              "release_scope"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "name_key": {
+                "$ref": "common.schema.json#/$defs/text_key"
+              },
+              "release_scope": {
+                "enum": [
+                  "mvp",
+                  "mvp_optional",
+                  "mvp_portal_only",
+                  "post_mvp",
+                  "post_mvp_cosmetic_travel",
+                  "expansion"
+                ]
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "world_units_per_tile": {
+      "type": "integer"
+    }
+  }
+}

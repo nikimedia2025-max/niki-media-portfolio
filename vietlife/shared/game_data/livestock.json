@@ -1,0 +1,75 @@
+{
+  "kind": "livestock",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "notes": "Post-MVP. Product names for pigs/cattle pending approval.",
+  "entries": [
+    {
+      "id": "ga",
+      "name_key": "livestock.ga.name",
+      "purchase_price_xu": "300000",
+      "cycle_hours": 2,
+      "gross_revenue_xu": "80000",
+      "margin_after_feed_xu": "45000",
+      "feed_cost_xu": "35000",
+      "max_stored_cycles": 1,
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "vit",
+      "name_key": "livestock.vit.name",
+      "purchase_price_xu": "500000",
+      "cycle_hours": 3,
+      "gross_revenue_xu": "120000",
+      "margin_after_feed_xu": "70000",
+      "feed_cost_xu": "50000",
+      "max_stored_cycles": 1,
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "de",
+      "name_key": "livestock.de.name",
+      "purchase_price_xu": "3000000",
+      "cycle_hours": 6,
+      "gross_revenue_xu": "450000",
+      "margin_after_feed_xu": "250000",
+      "feed_cost_xu": "200000",
+      "max_stored_cycles": 1,
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "heo",
+      "name_key": "livestock.heo.name",
+      "purchase_price_xu": "5000000",
+      "cycle_hours": 12,
+      "gross_revenue_xu": "750000",
+      "margin_after_feed_xu": "400000",
+      "feed_cost_xu": "350000",
+      "max_stored_cycles": 1,
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "bo_sua",
+      "name_key": "livestock.bo_sua.name",
+      "purchase_price_xu": "15000000",
+      "cycle_hours": 8,
+      "gross_revenue_xu": "1200000",
+      "margin_after_feed_xu": "700000",
+      "feed_cost_xu": "500000",
+      "max_stored_cycles": 1,
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "bo_giong_cao_cap",
+      "name_key": "livestock.bo_giong_cao_cap.name",
+      "purchase_price_xu": "50000000",
+      "cycle_hours": 12,
+      "gross_revenue_xu": "3000000",
+      "margin_after_feed_xu": "1800000",
+      "feed_cost_xu": "1200000",
+      "max_stored_cycles": 1,
+      "release_scope": "post_mvp"
+    }
+  ]
+}

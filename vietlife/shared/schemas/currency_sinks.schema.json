@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/currency_sinks.schema.json",
+  "title": "currency_sinks",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries"
+  ],
+  "properties": {
+    "kind": {
+      "const": "currency_sinks"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "release_scope"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "min_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "max_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "fee_bp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "source": {
+            "type": "string"
+          },
+          "release_scope": {
+            "enum": [
+              "mvp",
+              "mvp_optional",
+              "mvp_portal_only",
+              "post_mvp",
+              "post_mvp_cosmetic_travel",
+              "expansion"
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

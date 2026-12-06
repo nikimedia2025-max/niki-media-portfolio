@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "es5",
+    "lib": [
+      "es5"
+    ],
+    "outFile": "./build/index.js",
+    "typeRoots": [
+      "./node_modules"
+    ],
+    "strict": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "removeComments": false,
+    "newLine": "lf",
+    "types": [
+      "nakama-runtime"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "./src/protocol.ts",
+    "./src/rpc_health.ts",
+    "./src/main.ts"
+  ]
+}

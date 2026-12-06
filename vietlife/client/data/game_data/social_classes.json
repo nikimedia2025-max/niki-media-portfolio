@@ -1,0 +1,69 @@
+{
+  "kind": "social_classes",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "notes": "Each tier ends immediately below the next. Rank may rise or fall. Never gates essential gameplay.",
+  "entries": [
+    {
+      "id": "STARTER",
+      "name_key": "class.starter.name",
+      "min_net_worth_xu": "0"
+    },
+    {
+      "id": "COMMON",
+      "name_key": "class.common.name",
+      "min_net_worth_xu": "10000000"
+    },
+    {
+      "id": "WORKING_CLASS",
+      "name_key": "class.working_class.name",
+      "min_net_worth_xu": "50000000"
+    },
+    {
+      "id": "MIDDLE_CLASS",
+      "name_key": "class.middle_class.name",
+      "min_net_worth_xu": "100000000"
+    },
+    {
+      "id": "AFFLUENT",
+      "name_key": "class.affluent.name",
+      "min_net_worth_xu": "500000000"
+    },
+    {
+      "id": "MILLIONAIRE",
+      "name_key": "class.millionaire.name",
+      "min_net_worth_xu": "1000000000"
+    },
+    {
+      "id": "MAGNATE",
+      "name_key": "class.magnate.name",
+      "min_net_worth_xu": "5000000000"
+    },
+    {
+      "id": "ELITE",
+      "name_key": "class.elite.name",
+      "min_net_worth_xu": "10000000000"
+    },
+    {
+      "id": "BILLIONAIRE",
+      "name_key": "class.billionaire.name",
+      "min_net_worth_xu": "50000000000"
+    },
+    {
+      "id": "OLIGARCH",
+      "name_key": "class.oligarch.name",
+      "min_net_worth_xu": "100000000000"
+    },
+    {
+      "id": "TYCOON",
+      "name_key": "class.tycoon.name",
+      "min_net_worth_xu": "500000000000"
+    },
+    {
+      "id": "ECONOMIC_EMPEROR",
+      "name_key": "class.economic_emperor.name",
+      "min_net_worth_xu": "1000000000000"
+    }
+  ]
+}

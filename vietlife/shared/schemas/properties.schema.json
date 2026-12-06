@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/properties.schema.json",
+  "title": "properties",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries",
+    "resale_appraisal_bp"
+  ],
+  "properties": {
+    "kind": {
+      "const": "properties"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "price_xu",
+          "rental"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name_key": {
+            "$ref": "common.schema.json#/$defs/text_key"
+          },
+          "price_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "rental": {
+            "type": "boolean"
+          },
+          "rental_period_days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "proposed_new": {
+            "type": "boolean"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "resale_appraisal_bp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/farm_levels.schema.json",
+  "title": "farm_levels",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries"
+  ],
+  "properties": {
+    "kind": {
+      "const": "farm_levels"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "level",
+          "total_plots",
+          "incremental_cost_xu",
+          "required_farm_skill"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "total_plots": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "incremental_cost_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "required_farm_skill": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "skill_curve": {
+      "type": "object"
+    },
+    "risk_notes": {
+      "type": "string"
+    }
+  }
+}

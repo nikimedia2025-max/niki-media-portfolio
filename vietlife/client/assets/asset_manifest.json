@@ -1,0 +1,1047 @@
+{
+  "kind": "asset_manifest",
+  "schema_version": 1,
+  "notes": "Every entry flagged placeholder=true is TEMPORARY functional art and must be replaced by approved HD cartoon art before release.",
+  "entries": [
+    {
+      "id": "ground.grass",
+      "path": "res://assets/placeholder/ground/grass.png",
+      "kind": "ground_tile",
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": true,
+      "world_size": [
+        128,
+        128
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "ground.dirt",
+      "path": "res://assets/placeholder/ground/dirt.png",
+      "kind": "ground_tile",
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": true,
+      "world_size": [
+        128,
+        128
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "ground.paddy",
+      "path": "res://assets/placeholder/ground/paddy.png",
+      "kind": "ground_tile",
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": true,
+      "world_size": [
+        128,
+        128
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "ground.water",
+      "path": "res://assets/placeholder/ground/water.png",
+      "kind": "ground_tile",
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": true,
+      "world_size": [
+        128,
+        128
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "ground.sidewalk",
+      "path": "res://assets/placeholder/ground/sidewalk.png",
+      "kind": "ground_tile",
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": true,
+      "world_size": [
+        128,
+        128
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "ground.asphalt",
+      "path": "res://assets/placeholder/ground/asphalt.png",
+      "kind": "ground_tile",
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": true,
+      "world_size": [
+        128,
+        128
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "ground.plaza",
+      "path": "res://assets/placeholder/ground/plaza.png",
+      "kind": "ground_tile",
+      "width": 128,
+      "height": 128,
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": true,
+      "world_size": [
+        128,
+        128
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.common.tree_round",
+      "path": "res://assets/placeholder/env/tree_round.png",
+      "kind": "prop",
+      "width": 170,
+      "height": 220,
+      "anchor": [
+        85,
+        208
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.common.tree_palm",
+      "path": "res://assets/placeholder/env/tree_palm.png",
+      "kind": "prop",
+      "width": 150,
+      "height": 240,
+      "anchor": [
+        75,
+        230
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.common.bush",
+      "path": "res://assets/placeholder/env/bush.png",
+      "kind": "prop",
+      "width": 90,
+      "height": 64,
+      "anchor": [
+        45,
+        58
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.common.flowers",
+      "path": "res://assets/placeholder/env/flowers.png",
+      "kind": "prop",
+      "width": 70,
+      "height": 40,
+      "anchor": [
+        35,
+        20
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.common.bench",
+      "path": "res://assets/placeholder/env/bench.png",
+      "kind": "prop",
+      "width": 110,
+      "height": 70,
+      "anchor": [
+        55,
+        64
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.common.bus_stop",
+      "path": "res://assets/placeholder/env/bus_stop.png",
+      "kind": "prop",
+      "width": 140,
+      "height": 170,
+      "anchor": [
+        70,
+        162
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.rural.house_cap4",
+      "path": "res://assets/placeholder/env/house_cap4.png",
+      "kind": "prop",
+      "width": 320,
+      "height": 300,
+      "anchor": [
+        160,
+        288
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.rural.tea_stall",
+      "path": "res://assets/placeholder/env/tea_stall.png",
+      "kind": "prop",
+      "width": 220,
+      "height": 200,
+      "anchor": [
+        110,
+        188
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.rural.market_stall",
+      "path": "res://assets/placeholder/env/market_stall.png",
+      "kind": "prop",
+      "width": 200,
+      "height": 190,
+      "anchor": [
+        100,
+        178
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.rural.haystack",
+      "path": "res://assets/placeholder/env/haystack.png",
+      "kind": "prop",
+      "width": 100,
+      "height": 80,
+      "anchor": [
+        50,
+        72
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.rural.farm_plot",
+      "path": "res://assets/placeholder/env/farm_plot.png",
+      "kind": "prop",
+      "width": 104,
+      "height": 70,
+      "anchor": [
+        52,
+        35
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.rural.dock",
+      "path": "res://assets/placeholder/env/dock.png",
+      "kind": "prop",
+      "width": 232,
+      "height": 72,
+      "anchor": [
+        116,
+        36
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.city.street_lamp",
+      "path": "res://assets/placeholder/env/street_lamp.png",
+      "kind": "prop",
+      "width": 40,
+      "height": 170,
+      "anchor": [
+        20,
+        164
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.city.fountain",
+      "path": "res://assets/placeholder/env/fountain.png",
+      "kind": "prop",
+      "width": 220,
+      "height": 160,
+      "anchor": [
+        110,
+        150
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.city.fashion_shop",
+      "path": "res://assets/placeholder/env/fashion_shop.png",
+      "kind": "prop",
+      "width": 400,
+      "height": 340,
+      "anchor": [
+        200,
+        332
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.city.cafe",
+      "path": "res://assets/placeholder/env/cafe.png",
+      "kind": "prop",
+      "width": 400,
+      "height": 340,
+      "anchor": [
+        200,
+        332
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.city.job_center",
+      "path": "res://assets/placeholder/env/job_center.png",
+      "kind": "prop",
+      "width": 400,
+      "height": 340,
+      "anchor": [
+        200,
+        332
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.city.apartment_block",
+      "path": "res://assets/placeholder/env/apartment_block.png",
+      "kind": "prop",
+      "width": 330,
+      "height": 420,
+      "anchor": [
+        165,
+        412
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "env.city.crosswalk",
+      "path": "res://assets/placeholder/env/crosswalk.png",
+      "kind": "prop",
+      "width": 110,
+      "height": 256,
+      "anchor": [
+        55,
+        128
+      ],
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.shadow",
+      "path": "res://assets/placeholder/avatar/shadow.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "shadow",
+      "tint": null,
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.body_base",
+      "path": "res://assets/placeholder/avatar/body_base.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "body",
+      "tint": "skin",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.body_arm_front",
+      "path": "res://assets/placeholder/avatar/body_arm_front.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "arm_front",
+      "tint": "skin",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.face_basic",
+      "path": "res://assets/placeholder/avatar/face_basic.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "face",
+      "tint": null,
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.hair_short_front",
+      "path": "res://assets/placeholder/avatar/hair_short_front.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "front_hair",
+      "tint": "dye",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.hair_long_front",
+      "path": "res://assets/placeholder/avatar/hair_long_front.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "front_hair",
+      "tint": "dye",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.hair_long_back",
+      "path": "res://assets/placeholder/avatar/hair_long_back.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "rear_hair",
+      "tint": "dye",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.top_tshirt",
+      "path": "res://assets/placeholder/avatar/top_tshirt.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "top",
+      "tint": "dye",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.top_tshirt_sleeve",
+      "path": "res://assets/placeholder/avatar/top_tshirt_sleeve.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "sleeve_front",
+      "tint": "dye",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.top_longsleeve",
+      "path": "res://assets/placeholder/avatar/top_longsleeve.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "top",
+      "tint": "dye",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.top_longsleeve_sleeve",
+      "path": "res://assets/placeholder/avatar/top_longsleeve_sleeve.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "sleeve_front",
+      "tint": "dye",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.trousers_long",
+      "path": "res://assets/placeholder/avatar/trousers_long.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "trousers",
+      "tint": "dye",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.trousers_shorts",
+      "path": "res://assets/placeholder/avatar/trousers_shorts.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "trousers",
+      "tint": "dye",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.shoes_basic",
+      "path": "res://assets/placeholder/avatar/shoes_basic.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "shoes",
+      "tint": "dye",
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    },
+    {
+      "id": "avatar.hat_non_la",
+      "path": "res://assets/placeholder/avatar/hat_non_la.png",
+      "kind": "avatar_layer_sheet",
+      "slot": "hat",
+      "tint": null,
+      "width": 3072,
+      "height": 1024,
+      "frame_size": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        224
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "hframes": 12,
+      "vframes": 4,
+      "animations": {
+        "idle": {
+          "start": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "start": 4,
+          "frames": 8,
+          "fps": 10
+        }
+      },
+      "license": "Project-generated placeholder (no third-party content)",
+      "source": "tools/placeholder_art/generate_placeholders.py",
+      "version": 1,
+      "placeholder": true
+    }
+  ]
+}

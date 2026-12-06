@@ -1,0 +1,50 @@
+; Engine configuration file.
+; VIETLIFE Phase 1 prototype — verified with Godot 4.3.stable.official.77dcf97d8
+
+config_version=5
+
+[application]
+
+config/name="VIETLIFE (Prototype)"
+config/description="VIETLIFE Phase 1 playable prototype. Placeholder art only."
+config/version="0.1.0-phase1"
+run/main_scene="res://scenes/boot.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[autoload]
+
+GameConfig="*res://scripts/core/game_config.gd"
+Loc="*res://scripts/core/loc.gd"
+EventBus="*res://scripts/core/event_bus.gd"
+Session="*res://scripts/core/session_state.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
+[physics]
+
+common/physics_ticks_per_second=60
+2d/default_gravity=0.0
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=3
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.31, 0.45, 0.3, 1)

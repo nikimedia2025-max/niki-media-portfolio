@@ -1,0 +1,78 @@
+{
+  "kind": "fish",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "rarity_weights_ppm": {
+    "COMMON": 700000,
+    "UNCOMMON": 240000,
+    "RARE": 50000,
+    "EPIC": 9000,
+    "LEGENDARY": 1000
+  },
+  "within_rarity": "equal_weights",
+  "expected_gross_per_success_xu": "80316.67",
+  "notes": "Probabilities are conditional on a successful catch. Server-side randomness only.",
+  "entries": [
+    {
+      "id": "ca_ro",
+      "name_key": "fish.ca_ro.name",
+      "rarity": "COMMON",
+      "sale_price_xu": "15000"
+    },
+    {
+      "id": "ca_sac",
+      "name_key": "fish.ca_sac.name",
+      "rarity": "COMMON",
+      "sale_price_xu": "20000"
+    },
+    {
+      "id": "ca_tre",
+      "name_key": "fish.ca_tre.name",
+      "rarity": "COMMON",
+      "sale_price_xu": "30000"
+    },
+    {
+      "id": "ca_chep",
+      "name_key": "fish.ca_chep.name",
+      "rarity": "UNCOMMON",
+      "sale_price_xu": "50000"
+    },
+    {
+      "id": "ca_loc",
+      "name_key": "fish.ca_loc.name",
+      "rarity": "UNCOMMON",
+      "sale_price_xu": "80000"
+    },
+    {
+      "id": "ca_basa",
+      "name_key": "fish.ca_basa.name",
+      "rarity": "UNCOMMON",
+      "sale_price_xu": "100000"
+    },
+    {
+      "id": "ca_lang",
+      "name_key": "fish.ca_lang.name",
+      "rarity": "RARE",
+      "sale_price_xu": "250000"
+    },
+    {
+      "id": "ca_ho",
+      "name_key": "fish.ca_ho.name",
+      "rarity": "RARE",
+      "sale_price_xu": "500000"
+    },
+    {
+      "id": "koi_dac_biet",
+      "name_key": "fish.koi_dac_biet.name",
+      "rarity": "EPIC",
+      "sale_price_xu": "2000000"
+    },
+    {
+      "id": "ca_rong",
+      "name_key": "fish.ca_rong.name",
+      "rarity": "LEGENDARY",
+      "sale_price_xu": "10000000"
+    }
+  ]
+}

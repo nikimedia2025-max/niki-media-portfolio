@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/vip.schema.json",
+  "title": "vip",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries"
+  ],
+  "properties": {
+    "kind": {
+      "const": "vip"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "wardrobe_capacity_bonus_percent",
+          "saved_outfits"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name_key": {
+            "$ref": "common.schema.json#/$defs/text_key"
+          },
+          "wardrobe_capacity_bonus_percent": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "saved_outfits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name_effect": {
+            "type": "boolean"
+          },
+          "exclusive_furniture": {
+            "type": "boolean"
+          },
+          "entrance_effect": {
+            "type": "boolean"
+          },
+          "price": {
+            "type": "null"
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

@@ -1,0 +1,1016 @@
+{
+  "kind": "maps",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE prototype authoring (Phase 1)",
+  "world_units_per_tile": 64,
+  "notes": "Coordinates are world units. Rects are [x, y, w, h]. Positions are foot anchors.",
+  "entries": [
+    {
+      "id": "rural_village",
+      "name_key": "map.rural_village.name",
+      "release_scope": "mvp",
+      "bounds": [
+        0,
+        0,
+        2560,
+        1792
+      ],
+      "grid_size": 64,
+      "room_capacity": 50,
+      "ambient_sound": "amb.rural_day.placeholder",
+      "weather_profile": "clear_cosmetic",
+      "asset_bundle": "kit.rural.placeholder",
+      "ground": {
+        "base": "grass",
+        "regions": [
+          {
+            "tile": "dirt",
+            "rect": [
+              0,
+              832,
+              2560,
+              128
+            ]
+          },
+          {
+            "tile": "dirt",
+            "rect": [
+              1216,
+              128,
+              128,
+              704
+            ]
+          },
+          {
+            "tile": "dirt",
+            "rect": [
+              1216,
+              960,
+              128,
+              832
+            ]
+          },
+          {
+            "tile": "dirt",
+            "rect": [
+              128,
+              512,
+              512,
+              128
+            ]
+          },
+          {
+            "tile": "dirt",
+            "rect": [
+              608,
+              224,
+              448,
+              256
+            ]
+          },
+          {
+            "tile": "dirt",
+            "rect": [
+              1792,
+              512,
+              576,
+              224
+            ]
+          },
+          {
+            "tile": "paddy",
+            "rect": [
+              128,
+              1088,
+              768,
+              576
+            ]
+          },
+          {
+            "tile": "water",
+            "rect": [
+              1728,
+              1088,
+              704,
+              576
+            ]
+          }
+        ]
+      },
+      "collision": [
+        {
+          "id": "pond_north",
+          "rect": [
+            1728,
+            1088,
+            704,
+            256
+          ]
+        },
+        {
+          "id": "pond_south",
+          "rect": [
+            1728,
+            1408,
+            704,
+            256
+          ]
+        },
+        {
+          "id": "pond_east_of_dock",
+          "rect": [
+            1952,
+            1344,
+            480,
+            64
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "home_bac_ba",
+          "type": "house_cap4",
+          "pos": [
+            352,
+            512
+          ]
+        },
+        {
+          "id": "farm_plot_1",
+          "type": "farm_plot",
+          "pos": [
+            704,
+            288
+          ]
+        },
+        {
+          "id": "farm_plot_2",
+          "type": "farm_plot",
+          "pos": [
+            816,
+            288
+          ]
+        },
+        {
+          "id": "farm_plot_3",
+          "type": "farm_plot",
+          "pos": [
+            928,
+            288
+          ]
+        },
+        {
+          "id": "farm_plot_4",
+          "type": "farm_plot",
+          "pos": [
+            704,
+            400
+          ]
+        },
+        {
+          "id": "farm_plot_5",
+          "type": "farm_plot",
+          "pos": [
+            816,
+            400
+          ]
+        },
+        {
+          "id": "farm_plot_6",
+          "type": "farm_plot",
+          "pos": [
+            928,
+            400
+          ]
+        },
+        {
+          "id": "haystack_07",
+          "type": "haystack",
+          "pos": [
+            1075,
+            486
+          ]
+        },
+        {
+          "id": "tea_stall",
+          "type": "tea_stall",
+          "pos": [
+            1568,
+            717
+          ]
+        },
+        {
+          "id": "bench_09",
+          "type": "bench",
+          "pos": [
+            1427,
+            742
+          ]
+        },
+        {
+          "id": "market_stall_1",
+          "type": "market_stall",
+          "pos": [
+            1952,
+            678
+          ]
+        },
+        {
+          "id": "market_stall_2",
+          "type": "market_stall",
+          "pos": [
+            2176,
+            678
+          ]
+        },
+        {
+          "id": "bus_stop_rural",
+          "type": "bus_stop",
+          "pos": [
+            2406,
+            794
+          ]
+        },
+        {
+          "id": "fishing_dock",
+          "type": "dock",
+          "pos": [
+            1824,
+            1376
+          ]
+        },
+        {
+          "id": "tree_round_14",
+          "type": "tree_round",
+          "pos": [
+            96,
+            192
+          ]
+        },
+        {
+          "id": "tree_round_15",
+          "type": "tree_round",
+          "pos": [
+            128,
+            736
+          ]
+        },
+        {
+          "id": "tree_round_16",
+          "type": "tree_round",
+          "pos": [
+            550,
+            755
+          ]
+        },
+        {
+          "id": "tree_round_17",
+          "type": "tree_round",
+          "pos": [
+            1120,
+            205
+          ]
+        },
+        {
+          "id": "tree_round_18",
+          "type": "tree_round",
+          "pos": [
+            1440,
+            224
+          ]
+        },
+        {
+          "id": "tree_round_19",
+          "type": "tree_round",
+          "pos": [
+            1664,
+            269
+          ]
+        },
+        {
+          "id": "tree_round_20",
+          "type": "tree_round",
+          "pos": [
+            1818,
+            205
+          ]
+        },
+        {
+          "id": "tree_round_21",
+          "type": "tree_round",
+          "pos": [
+            2112,
+            230
+          ]
+        },
+        {
+          "id": "tree_round_22",
+          "type": "tree_round",
+          "pos": [
+            2400,
+            269
+          ]
+        },
+        {
+          "id": "tree_round_23",
+          "type": "tree_round",
+          "pos": [
+            77,
+            1056
+          ]
+        },
+        {
+          "id": "tree_round_24",
+          "type": "tree_round",
+          "pos": [
+            992,
+            1101
+          ]
+        },
+        {
+          "id": "tree_round_25",
+          "type": "tree_round",
+          "pos": [
+            1056,
+            1587
+          ]
+        },
+        {
+          "id": "tree_round_26",
+          "type": "tree_round",
+          "pos": [
+            1568,
+            1696
+          ]
+        },
+        {
+          "id": "tree_round_27",
+          "type": "tree_round",
+          "pos": [
+            2496,
+            1152
+          ]
+        },
+        {
+          "id": "tree_round_28",
+          "type": "tree_round",
+          "pos": [
+            2496,
+            1632
+          ]
+        },
+        {
+          "id": "tree_round_29",
+          "type": "tree_round",
+          "pos": [
+            1459,
+            1120
+          ]
+        },
+        {
+          "id": "tree_round_30",
+          "type": "tree_round",
+          "pos": [
+            384,
+            1728
+          ]
+        },
+        {
+          "id": "tree_palm_31",
+          "type": "tree_palm",
+          "pos": [
+            1645,
+            1069
+          ]
+        },
+        {
+          "id": "tree_palm_32",
+          "type": "tree_palm",
+          "pos": [
+            2470,
+            1075
+          ]
+        },
+        {
+          "id": "tree_palm_33",
+          "type": "tree_palm",
+          "pos": [
+            1670,
+            1702
+          ]
+        },
+        {
+          "id": "bush_34",
+          "type": "bush",
+          "pos": [
+            608,
+            570
+          ]
+        },
+        {
+          "id": "bush_35",
+          "type": "bush",
+          "pos": [
+            1363,
+            480
+          ]
+        },
+        {
+          "id": "bush_36",
+          "type": "bush",
+          "pos": [
+            1856,
+            480
+          ]
+        },
+        {
+          "id": "bush_37",
+          "type": "bush",
+          "pos": [
+            1126,
+            1331
+          ]
+        },
+        {
+          "id": "bush_38",
+          "type": "bush",
+          "pos": [
+            205,
+            998
+          ]
+        },
+        {
+          "id": "flowers_39",
+          "type": "flowers",
+          "pos": [
+            211,
+            614
+          ]
+        },
+        {
+          "id": "flowers_40",
+          "type": "flowers",
+          "pos": [
+            467,
+            614
+          ]
+        },
+        {
+          "id": "flowers_41",
+          "type": "flowers",
+          "pos": [
+            1472,
+            1376
+          ]
+        },
+        {
+          "id": "flowers_42",
+          "type": "flowers",
+          "pos": [
+            768,
+            1011
+          ]
+        }
+      ],
+      "spawn_points": [
+        {
+          "id": "default",
+          "pos": [
+            1280,
+            1037
+          ]
+        },
+        {
+          "id": "from_city",
+          "pos": [
+            2381,
+            915
+          ]
+        },
+        {
+          "id": "safe",
+          "pos": [
+            1280,
+            1037
+          ]
+        }
+      ],
+      "portals": [
+        {
+          "id": "rural_to_city",
+          "rect": [
+            2534,
+            832,
+            26,
+            128
+          ],
+          "destination_map": "city_center",
+          "destination_spawn": "from_rural",
+          "label_key": "portal.to_city",
+          "max_use_distance": 160
+        }
+      ],
+      "npcs": [
+        {
+          "npc_id": "bac_ba",
+          "pos": [
+            832,
+            550
+          ],
+          "facing": "down"
+        },
+        {
+          "npc_id": "co_hai",
+          "pos": [
+            1568,
+            774
+          ],
+          "facing": "down"
+        },
+        {
+          "npc_id": "chu_tu",
+          "pos": [
+            1664,
+            1299
+          ],
+          "facing": "right"
+        },
+        {
+          "npc_id": "anh_nam_ticket",
+          "pos": [
+            2330,
+            813
+          ],
+          "facing": "down"
+        }
+      ],
+      "interactive_objects": [
+        "farm_plot_1",
+        "farm_plot_2",
+        "farm_plot_3",
+        "farm_plot_4",
+        "farm_plot_5",
+        "farm_plot_6",
+        "fishing_dock",
+        "bus_stop_rural"
+      ],
+      "sub_zones": [
+        {
+          "id": "fishing_lake",
+          "rect": [
+            1600,
+            1024,
+            896,
+            704
+          ],
+          "name_key": "map.fishing_lake.name"
+        }
+      ],
+      "palette": "rural_day"
+    },
+    {
+      "id": "city_center",
+      "name_key": "map.city_center.name",
+      "release_scope": "mvp",
+      "bounds": [
+        0,
+        0,
+        2560,
+        1792
+      ],
+      "grid_size": 64,
+      "room_capacity": 50,
+      "ambient_sound": "amb.city_day.placeholder",
+      "weather_profile": "clear_cosmetic",
+      "asset_bundle": "kit.city.placeholder",
+      "ground": {
+        "base": "sidewalk",
+        "regions": [
+          {
+            "tile": "asphalt",
+            "rect": [
+              0,
+              768,
+              2560,
+              256
+            ]
+          },
+          {
+            "tile": "asphalt",
+            "rect": [
+              1152,
+              0,
+              256,
+              768
+            ]
+          },
+          {
+            "tile": "asphalt",
+            "rect": [
+              1152,
+              1024,
+              256,
+              768
+            ]
+          },
+          {
+            "tile": "grass",
+            "rect": [
+              128,
+              1152,
+              832,
+              576
+            ]
+          },
+          {
+            "tile": "plaza",
+            "rect": [
+              1472,
+              1152,
+              960,
+              576
+            ]
+          }
+        ]
+      },
+      "collision": [],
+      "props": [
+        {
+          "id": "fashion_shop",
+          "type": "fashion_shop",
+          "pos": [
+            416,
+            704
+          ]
+        },
+        {
+          "id": "apartment_a",
+          "type": "apartment_block",
+          "pos": [
+            832,
+            704
+          ]
+        },
+        {
+          "id": "cafe_sang",
+          "type": "cafe",
+          "pos": [
+            1728,
+            704
+          ]
+        },
+        {
+          "id": "apartment_b",
+          "type": "apartment_block",
+          "pos": [
+            2208,
+            704
+          ]
+        },
+        {
+          "id": "job_center",
+          "type": "job_center",
+          "pos": [
+            1920,
+            1664
+          ]
+        },
+        {
+          "id": "bus_stop_city",
+          "type": "bus_stop",
+          "pos": [
+            166,
+            742
+          ]
+        },
+        {
+          "id": "park_fountain",
+          "type": "fountain",
+          "pos": [
+            544,
+            1446
+          ]
+        },
+        {
+          "id": "tree_round_07",
+          "type": "tree_round",
+          "pos": [
+            192,
+            1216
+          ]
+        },
+        {
+          "id": "tree_round_08",
+          "type": "tree_round",
+          "pos": [
+            864,
+            1229
+          ]
+        },
+        {
+          "id": "tree_round_09",
+          "type": "tree_round",
+          "pos": [
+            205,
+            1651
+          ]
+        },
+        {
+          "id": "tree_round_10",
+          "type": "tree_round",
+          "pos": [
+            883,
+            1632
+          ]
+        },
+        {
+          "id": "tree_round_11",
+          "type": "tree_round",
+          "pos": [
+            1062,
+            1408
+          ]
+        },
+        {
+          "id": "bench_12",
+          "type": "bench",
+          "pos": [
+            358,
+            1651
+          ]
+        },
+        {
+          "id": "bench_13",
+          "type": "bench",
+          "pos": [
+            730,
+            1254
+          ]
+        },
+        {
+          "id": "street_lamp_14",
+          "type": "street_lamp",
+          "pos": [
+            64,
+            742
+          ]
+        },
+        {
+          "id": "street_lamp_15",
+          "type": "street_lamp",
+          "pos": [
+            640,
+            742
+          ]
+        },
+        {
+          "id": "street_lamp_16",
+          "type": "street_lamp",
+          "pos": [
+            1101,
+            742
+          ]
+        },
+        {
+          "id": "street_lamp_17",
+          "type": "street_lamp",
+          "pos": [
+            1459,
+            742
+          ]
+        },
+        {
+          "id": "street_lamp_18",
+          "type": "street_lamp",
+          "pos": [
+            1984,
+            742
+          ]
+        },
+        {
+          "id": "street_lamp_19",
+          "type": "street_lamp",
+          "pos": [
+            2470,
+            742
+          ]
+        },
+        {
+          "id": "street_lamp_20",
+          "type": "street_lamp",
+          "pos": [
+            64,
+            1082
+          ]
+        },
+        {
+          "id": "street_lamp_21",
+          "type": "street_lamp",
+          "pos": [
+            1062,
+            1082
+          ]
+        },
+        {
+          "id": "street_lamp_22",
+          "type": "street_lamp",
+          "pos": [
+            1472,
+            1082
+          ]
+        },
+        {
+          "id": "street_lamp_23",
+          "type": "street_lamp",
+          "pos": [
+            2470,
+            1082
+          ]
+        },
+        {
+          "id": "bush_24",
+          "type": "bush",
+          "pos": [
+            1568,
+            1229
+          ]
+        },
+        {
+          "id": "bush_25",
+          "type": "bush",
+          "pos": [
+            2336,
+            1229
+          ]
+        },
+        {
+          "id": "bush_26",
+          "type": "bush",
+          "pos": [
+            1568,
+            1696
+          ]
+        },
+        {
+          "id": "crosswalk_w",
+          "type": "crosswalk",
+          "pos": [
+            1088,
+            896
+          ]
+        },
+        {
+          "id": "crosswalk_e",
+          "type": "crosswalk",
+          "pos": [
+            1472,
+            896
+          ]
+        },
+        {
+          "id": "flowers_29",
+          "type": "flowers",
+          "pos": [
+            256,
+            1344
+          ]
+        },
+        {
+          "id": "flowers_30",
+          "type": "flowers",
+          "pos": [
+            768,
+            1568
+          ]
+        }
+      ],
+      "spawn_points": [
+        {
+          "id": "default",
+          "pos": [
+            1536,
+            1101
+          ]
+        },
+        {
+          "id": "from_rural",
+          "pos": [
+            102,
+            896
+          ]
+        },
+        {
+          "id": "safe",
+          "pos": [
+            1536,
+            1101
+          ]
+        }
+      ],
+      "portals": [
+        {
+          "id": "city_to_rural",
+          "rect": [
+            0,
+            768,
+            26,
+            256
+          ],
+          "destination_map": "rural_village",
+          "destination_spawn": "from_city",
+          "label_key": "portal.to_rural",
+          "max_use_distance": 160
+        }
+      ],
+      "npcs": [
+        {
+          "npc_id": "chi_lan_fashion",
+          "pos": [
+            416,
+            762
+          ],
+          "facing": "down"
+        },
+        {
+          "npc_id": "minh_barista",
+          "pos": [
+            1728,
+            762
+          ],
+          "facing": "down"
+        },
+        {
+          "npc_id": "anh_hung_jobs",
+          "pos": [
+            1920,
+            1722
+          ],
+          "facing": "down"
+        },
+        {
+          "npc_id": "anh_nam_ticket_city",
+          "pos": [
+            243,
+            762
+          ],
+          "facing": "down"
+        }
+      ],
+      "interactive_objects": [
+        "fashion_shop",
+        "cafe_sang",
+        "job_center",
+        "bus_stop_city"
+      ],
+      "sub_zones": [],
+      "palette": "city_day"
+    },
+    {
+      "id": "bus_station",
+      "name_key": "map.bus_station.name",
+      "release_scope": "mvp_portal_only",
+      "notes": "MVP is represented by bus stops + ticket NPCs in rural_village and city_center; full scene later."
+    },
+    {
+      "id": "traditional_market",
+      "name_key": "map.traditional_market.name",
+      "release_scope": "expansion"
+    },
+    {
+      "id": "shopping_district",
+      "name_key": "map.shopping_district.name",
+      "release_scope": "expansion"
+    },
+    {
+      "id": "industrial_district",
+      "name_key": "map.industrial_district.name",
+      "release_scope": "expansion"
+    },
+    {
+      "id": "residential_district",
+      "name_key": "map.residential_district.name",
+      "release_scope": "expansion"
+    },
+    {
+      "id": "luxury_district",
+      "name_key": "map.luxury_district.name",
+      "release_scope": "expansion"
+    },
+    {
+      "id": "beach",
+      "name_key": "map.beach.name",
+      "release_scope": "expansion"
+    },
+    {
+      "id": "mountain_village",
+      "name_key": "map.mountain_village.name",
+      "release_scope": "expansion"
+    },
+    {
+      "id": "entertainment_district",
+      "name_key": "map.entertainment_district.name",
+      "release_scope": "expansion"
+    }
+  ]
+}

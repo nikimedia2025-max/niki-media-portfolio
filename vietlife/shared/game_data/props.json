@@ -1,0 +1,198 @@
+{
+  "kind": "props",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE prototype authoring (Phase 1)",
+  "notes": "Collision footprints are separate from visible art and relative to the foot anchor.",
+  "entries": [
+    {
+      "id": "house_cap4",
+      "asset_id": "env.rural.house_cap4",
+      "layer": "object",
+      "footprint": [
+        -150,
+        -110,
+        300,
+        110
+      ]
+    },
+    {
+      "id": "tea_stall",
+      "asset_id": "env.rural.tea_stall",
+      "layer": "object",
+      "footprint": [
+        -96,
+        -56,
+        192,
+        56
+      ]
+    },
+    {
+      "id": "market_stall",
+      "asset_id": "env.rural.market_stall",
+      "layer": "object",
+      "footprint": [
+        -88,
+        -48,
+        176,
+        48
+      ]
+    },
+    {
+      "id": "bus_stop",
+      "asset_id": "env.common.bus_stop",
+      "layer": "object",
+      "footprint": [
+        -56,
+        -24,
+        112,
+        24
+      ]
+    },
+    {
+      "id": "tree_round",
+      "asset_id": "env.common.tree_round",
+      "layer": "object",
+      "footprint": [
+        -18,
+        -18,
+        36,
+        22
+      ]
+    },
+    {
+      "id": "tree_palm",
+      "asset_id": "env.common.tree_palm",
+      "layer": "object",
+      "footprint": [
+        -14,
+        -16,
+        28,
+        20
+      ]
+    },
+    {
+      "id": "bush",
+      "asset_id": "env.common.bush",
+      "layer": "object",
+      "footprint": [
+        -30,
+        -20,
+        60,
+        22
+      ]
+    },
+    {
+      "id": "bench",
+      "asset_id": "env.common.bench",
+      "layer": "object",
+      "footprint": [
+        -44,
+        -18,
+        88,
+        20
+      ]
+    },
+    {
+      "id": "street_lamp",
+      "asset_id": "env.city.street_lamp",
+      "layer": "object",
+      "footprint": [
+        -8,
+        -8,
+        16,
+        10
+      ]
+    },
+    {
+      "id": "haystack",
+      "asset_id": "env.rural.haystack",
+      "layer": "object",
+      "footprint": [
+        -40,
+        -26,
+        80,
+        28
+      ]
+    },
+    {
+      "id": "fountain",
+      "asset_id": "env.city.fountain",
+      "layer": "object",
+      "footprint": [
+        -92,
+        -70,
+        184,
+        76
+      ]
+    },
+    {
+      "id": "fashion_shop",
+      "asset_id": "env.city.fashion_shop",
+      "layer": "object",
+      "footprint": [
+        -184,
+        -96,
+        368,
+        96
+      ]
+    },
+    {
+      "id": "cafe",
+      "asset_id": "env.city.cafe",
+      "layer": "object",
+      "footprint": [
+        -184,
+        -96,
+        368,
+        96
+      ]
+    },
+    {
+      "id": "apartment_block",
+      "asset_id": "env.city.apartment_block",
+      "layer": "object",
+      "footprint": [
+        -152,
+        -96,
+        304,
+        96
+      ]
+    },
+    {
+      "id": "job_center",
+      "asset_id": "env.city.job_center",
+      "layer": "object",
+      "footprint": [
+        -184,
+        -96,
+        368,
+        96
+      ]
+    },
+    {
+      "id": "farm_plot",
+      "asset_id": "env.rural.farm_plot",
+      "layer": "ground",
+      "footprint": null
+    },
+    {
+      "id": "dock",
+      "asset_id": "env.rural.dock",
+      "layer": "ground",
+      "footprint": null
+    },
+    {
+      "id": "flowers",
+      "asset_id": "env.common.flowers",
+      "layer": "ground",
+      "footprint": null
+    },
+    {
+      "id": "crosswalk",
+      "asset_id": "env.city.crosswalk",
+      "layer": "ground",
+      "footprint": null
+    }
+  ]
+}

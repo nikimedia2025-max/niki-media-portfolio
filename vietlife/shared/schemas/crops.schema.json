@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/crops.schema.json",
+  "title": "crops",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries"
+  ],
+  "properties": {
+    "kind": {
+      "const": "crops"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "grow_seconds",
+          "seed_item_id",
+          "seed_price_xu",
+          "gross_sale_xu_per_plot",
+          "harvest_quantity",
+          "required_farm_skill"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name_key": {
+            "$ref": "common.schema.json#/$defs/text_key"
+          },
+          "grow_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "seed_item_id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "seed_price_xu": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "gross_sale_xu_per_plot": {
+            "$ref": "common.schema.json#/$defs/xu"
+          },
+          "harvest_quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "required_farm_skill": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "farm_xp_per_harvest": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

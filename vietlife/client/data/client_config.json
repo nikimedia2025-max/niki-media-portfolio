@@ -1,0 +1,27 @@
+{
+  "kind": "client_config",
+  "schema_version": 1,
+  "config_version": "0.1.0",
+  "default_map": "rural_village",
+  "default_spawn": "default",
+  "avatar_display_scale": 0.5,
+  "player_collision_radius": 14,
+  "interaction_tolerance": 24,
+  "camera": { "zoom_default": 1.0, "zoom_min": 0.6, "zoom_max": 1.6, "zoom_step": 0.1, "smoothing_speed": 6.0 },
+  "navigation": { "cell_size": 32 },
+  "ui": { "base_font_size": 18, "font_scale": 1.0, "joystick_radius": 80, "action_button_size": 120 },
+  "portal_rearm_seconds": 0.6,
+  "offline_prototype_profile": {
+    "display_name": "Bạn Mới",
+    "level": 1,
+    "xp": 0,
+    "reputation": 0,
+    "wallet_xu_display": "5000000",
+    "appearance": {
+      "skin_tone": "#e2b08a",
+      "equipment": { "body": "body_base_a", "hair": "hair_short_01", "top": "top_tshirt_basic", "trousers": "trousers_long_basic", "shoes": "shoes_sandal" },
+      "dyes": { "hair": "#2b1d16", "top": "#e86a4a", "trousers": "#2f4f7a", "shoes": "#5b4636" }
+    },
+    "notes": "Local display-only profile for the offline Phase 1 prototype. Not an economy implementation; authoritative wallet arrives with the Phase 3 server ledger."
+  }
+}

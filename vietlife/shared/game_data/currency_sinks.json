@@ -1,0 +1,63 @@
+{
+  "kind": "currency_sinks",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE_MASTER_SPEC v4.0 (prototype values, not validated)",
+  "notes": "No punitive survival meter. Free fallback transit and basic job when broke.",
+  "entries": [
+    {
+      "id": "food",
+      "min_xu": "10000",
+      "max_xu": "100000",
+      "release_scope": "mvp_optional"
+    },
+    {
+      "id": "bus_fare",
+      "min_xu": "10000",
+      "max_xu": "30000",
+      "release_scope": "mvp_optional"
+    },
+    {
+      "id": "fuel",
+      "min_xu": "50000",
+      "max_xu": "500000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "event_party",
+      "min_xu": "1000000",
+      "max_xu": "100000000",
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "vehicle_registration",
+      "fee_bp": 200,
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "asset_listing",
+      "fee_bp": 100,
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "marketplace_fee",
+      "fee_bp": 400,
+      "release_scope": "post_mvp"
+    },
+    {
+      "id": "seeds",
+      "source": "crops.json",
+      "release_scope": "mvp"
+    },
+    {
+      "id": "bait",
+      "source": "fishing_rods.json",
+      "release_scope": "mvp"
+    },
+    {
+      "id": "npc_shop",
+      "source": "items.json",
+      "release_scope": "mvp"
+    }
+  ]
+}

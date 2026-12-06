@@ -1,0 +1,205 @@
+{
+  "kind": "quests",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE prototype authoring (Phase 1)",
+  "notes": "Tutorial rewards configurable and non-repeatable; values pending owner decision (0 placeholder).",
+  "entries": [
+    {
+      "id": "tutorial_01_move",
+      "name_key": "quest.tutorial_01_move.name",
+      "chain": "starter_tutorial",
+      "prerequisites": [],
+      "objectives": [
+        {
+          "counter_source": "movement_distance",
+          "target": 300
+        }
+      ],
+      "rewards": {
+        "xu": "0",
+        "xp": 0,
+        "items": []
+      },
+      "repeat_policy": "once",
+      "reset_rule": null,
+      "available_from_phase": 1
+    },
+    {
+      "id": "tutorial_02_talk_npc",
+      "name_key": "quest.tutorial_02_talk_npc.name",
+      "chain": "starter_tutorial",
+      "prerequisites": [
+        "tutorial_01_move"
+      ],
+      "objectives": [
+        {
+          "counter_source": "npc_talk",
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "xu": "0",
+        "xp": 0,
+        "items": []
+      },
+      "repeat_policy": "once",
+      "reset_rule": null,
+      "available_from_phase": 1
+    },
+    {
+      "id": "tutorial_03_plant",
+      "name_key": "quest.tutorial_03_plant.name",
+      "chain": "starter_tutorial",
+      "prerequisites": [
+        "tutorial_02_talk_npc"
+      ],
+      "objectives": [
+        {
+          "counter_source": "farm_plant",
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "xu": "0",
+        "xp": 0,
+        "items": []
+      },
+      "repeat_policy": "once",
+      "reset_rule": null,
+      "available_from_phase": 3
+    },
+    {
+      "id": "tutorial_04_harvest",
+      "name_key": "quest.tutorial_04_harvest.name",
+      "chain": "starter_tutorial",
+      "prerequisites": [
+        "tutorial_03_plant"
+      ],
+      "objectives": [
+        {
+          "counter_source": "farm_harvest",
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "xu": "0",
+        "xp": 0,
+        "items": []
+      },
+      "repeat_policy": "once",
+      "reset_rule": null,
+      "available_from_phase": 3
+    },
+    {
+      "id": "tutorial_05_fish",
+      "name_key": "quest.tutorial_05_fish.name",
+      "chain": "starter_tutorial",
+      "prerequisites": [
+        "tutorial_04_harvest"
+      ],
+      "objectives": [
+        {
+          "counter_source": "fishing_catch",
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "xu": "0",
+        "xp": 0,
+        "items": []
+      },
+      "repeat_policy": "once",
+      "reset_rule": null,
+      "available_from_phase": 3
+    },
+    {
+      "id": "tutorial_06_sell",
+      "name_key": "quest.tutorial_06_sell.name",
+      "chain": "starter_tutorial",
+      "prerequisites": [
+        "tutorial_05_fish"
+      ],
+      "objectives": [
+        {
+          "counter_source": "shop_sell",
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "xu": "0",
+        "xp": 0,
+        "items": []
+      },
+      "repeat_policy": "once",
+      "reset_rule": null,
+      "available_from_phase": 3
+    },
+    {
+      "id": "tutorial_07_wardrobe",
+      "name_key": "quest.tutorial_07_wardrobe.name",
+      "chain": "starter_tutorial",
+      "prerequisites": [
+        "tutorial_06_sell"
+      ],
+      "objectives": [
+        {
+          "counter_source": "wardrobe_change",
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "xu": "0",
+        "xp": 0,
+        "items": []
+      },
+      "repeat_policy": "once",
+      "reset_rule": null,
+      "available_from_phase": 3
+    },
+    {
+      "id": "tutorial_08_visit_city",
+      "name_key": "quest.tutorial_08_visit_city.name",
+      "chain": "starter_tutorial",
+      "prerequisites": [
+        "tutorial_07_wardrobe"
+      ],
+      "objectives": [
+        {
+          "counter_source": "map_enter:city_center",
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "xu": "0",
+        "xp": 0,
+        "items": []
+      },
+      "repeat_policy": "once",
+      "reset_rule": null,
+      "available_from_phase": 1
+    },
+    {
+      "id": "tutorial_09_chat",
+      "name_key": "quest.tutorial_09_chat.name",
+      "chain": "starter_tutorial",
+      "prerequisites": [
+        "tutorial_08_visit_city"
+      ],
+      "objectives": [
+        {
+          "counter_source": "chat_send",
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "xu": "0",
+        "xp": 0,
+        "items": []
+      },
+      "repeat_policy": "once",
+      "reset_rule": null,
+      "available_from_phase": 2
+    }
+  ]
+}

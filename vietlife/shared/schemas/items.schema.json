@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vietlife.invalid/schemas/items.schema.json",
+  "title": "items",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "config_version",
+    "entries",
+    "starter_grant"
+  ],
+  "properties": {
+    "kind": {
+      "const": "items"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "name_key",
+          "tradeable",
+          "stack_limit"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "category": {
+            "enum": [
+              "body",
+              "hair",
+              "clothing",
+              "vehicle",
+              "fishing_rod",
+              "seed",
+              "produce"
+            ]
+          },
+          "name_key": {
+            "$ref": "common.schema.json#/$defs/text_key"
+          },
+          "equip_slot": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "layer_assets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "hides_slots": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            }
+          },
+          "dyeable": {
+            "type": "boolean"
+          },
+          "tradeable": {
+            "type": "boolean"
+          },
+          "bound": {
+            "type": "boolean"
+          },
+          "stack_limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "price_xu": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/xu"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_source": {
+            "type": "string"
+          },
+          "starter": {
+            "type": "boolean"
+          },
+          "crop_id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "vehicle_id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "rod_id": {
+            "$ref": "common.schema.json#/$defs/id"
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "starter_grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wallet_xu",
+        "items",
+        "once_per_account"
+      ],
+      "properties": {
+        "wallet_xu": {
+          "$ref": "common.schema.json#/$defs/xu"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "item_id",
+              "quantity"
+            ],
+            "properties": {
+              "item_id": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "farm_plots": {
+          "type": "integer"
+        },
+        "free_rental_days": {
+          "type": "integer"
+        },
+        "once_per_account": {
+          "const": true
+        },
+        "non_transferable": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

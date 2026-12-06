@@ -1,0 +1,389 @@
+{
+  "kind": "items",
+  "schema_version": 1,
+  "config_version": "4.0.0",
+  "source": "VIETLIFE prototype authoring (Phase 1)",
+  "starter_grant": {
+    "wallet_xu": "5000000",
+    "items": [
+      {
+        "item_id": "top_tshirt_basic",
+        "quantity": 1
+      },
+      {
+        "item_id": "trousers_long_basic",
+        "quantity": 1
+      },
+      {
+        "item_id": "shoes_sandal",
+        "quantity": 1
+      },
+      {
+        "item_id": "vehicle_bicycle_starter",
+        "quantity": 1
+      },
+      {
+        "item_id": "rod_can_tre_starter",
+        "quantity": 1
+      },
+      {
+        "item_id": "seed_rau_cai",
+        "quantity": 6
+      }
+    ],
+    "farm_plots": 6,
+    "free_rental_days": 7,
+    "once_per_account": true,
+    "non_transferable": true
+  },
+  "notes": "Clothing NPC prices are not specified in the master spec; price_xu null = pending owner decision.",
+  "entries": [
+    {
+      "id": "body_base_a",
+      "category": "body",
+      "name_key": "item.body_base_a.name",
+      "equip_slot": "body",
+      "layer_assets": {
+        "body": "avatar.body_base",
+        "face": "avatar.face_basic",
+        "arm_front": "avatar.body_arm_front"
+      },
+      "tradeable": false,
+      "stack_limit": 1,
+      "price_xu": null
+    },
+    {
+      "id": "hair_short_01",
+      "category": "hair",
+      "name_key": "item.hair_short_01.name",
+      "equip_slot": "hair",
+      "layer_assets": {
+        "front_hair": "avatar.hair_short_front"
+      },
+      "dyeable": true,
+      "tradeable": false,
+      "stack_limit": 1,
+      "price_xu": null
+    },
+    {
+      "id": "hair_long_01",
+      "category": "hair",
+      "name_key": "item.hair_long_01.name",
+      "equip_slot": "hair",
+      "layer_assets": {
+        "front_hair": "avatar.hair_long_front",
+        "rear_hair": "avatar.hair_long_back"
+      },
+      "dyeable": true,
+      "tradeable": false,
+      "stack_limit": 1,
+      "price_xu": null
+    },
+    {
+      "id": "top_tshirt_basic",
+      "category": "clothing",
+      "name_key": "item.top_tshirt_basic.name",
+      "equip_slot": "top",
+      "layer_assets": {
+        "top": "avatar.top_tshirt",
+        "sleeve_front": "avatar.top_tshirt_sleeve"
+      },
+      "dyeable": true,
+      "tradeable": false,
+      "stack_limit": 1,
+      "price_xu": null,
+      "starter": true
+    },
+    {
+      "id": "top_longsleeve",
+      "category": "clothing",
+      "name_key": "item.top_longsleeve.name",
+      "equip_slot": "top",
+      "layer_assets": {
+        "top": "avatar.top_longsleeve",
+        "sleeve_front": "avatar.top_longsleeve_sleeve"
+      },
+      "dyeable": true,
+      "tradeable": true,
+      "stack_limit": 1,
+      "price_xu": null
+    },
+    {
+      "id": "trousers_long_basic",
+      "category": "clothing",
+      "name_key": "item.trousers_long_basic.name",
+      "equip_slot": "trousers",
+      "layer_assets": {
+        "trousers": "avatar.trousers_long"
+      },
+      "dyeable": true,
+      "tradeable": false,
+      "stack_limit": 1,
+      "price_xu": null,
+      "starter": true
+    },
+    {
+      "id": "trousers_shorts",
+      "category": "clothing",
+      "name_key": "item.trousers_shorts.name",
+      "equip_slot": "trousers",
+      "layer_assets": {
+        "trousers": "avatar.trousers_shorts"
+      },
+      "dyeable": true,
+      "tradeable": true,
+      "stack_limit": 1,
+      "price_xu": null
+    },
+    {
+      "id": "shoes_sandal",
+      "category": "clothing",
+      "name_key": "item.shoes_sandal.name",
+      "equip_slot": "shoes",
+      "layer_assets": {
+        "shoes": "avatar.shoes_basic"
+      },
+      "dyeable": true,
+      "tradeable": false,
+      "stack_limit": 1,
+      "price_xu": null,
+      "starter": true
+    },
+    {
+      "id": "hat_non_la",
+      "category": "clothing",
+      "name_key": "item.hat_non_la.name",
+      "equip_slot": "hat",
+      "layer_assets": {
+        "hat": "avatar.hat_non_la"
+      },
+      "hides_slots": [
+        "front_hair"
+      ],
+      "dyeable": false,
+      "tradeable": true,
+      "stack_limit": 1,
+      "price_xu": null
+    },
+    {
+      "id": "vehicle_bicycle_starter",
+      "category": "vehicle",
+      "name_key": "item.vehicle_bicycle_starter.name",
+      "vehicle_id": "bicycle",
+      "tradeable": false,
+      "bound": true,
+      "stack_limit": 1,
+      "price_xu": null,
+      "starter": true
+    },
+    {
+      "id": "rod_can_tre_starter",
+      "category": "fishing_rod",
+      "name_key": "item.rod_can_tre_starter.name",
+      "rod_id": "can_tre",
+      "tradeable": false,
+      "bound": true,
+      "stack_limit": 1,
+      "price_xu": null,
+      "starter": true
+    },
+    {
+      "id": "seed_rau_cai",
+      "category": "seed",
+      "name_key": "item.seed_rau_cai.name",
+      "crop_id": "rau_cai",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_rau_cai",
+      "category": "produce",
+      "name_key": "crop.rau_cai.name",
+      "crop_id": "rau_cai",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    },
+    {
+      "id": "seed_xa_lach",
+      "category": "seed",
+      "name_key": "item.seed_xa_lach.name",
+      "crop_id": "xa_lach",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_xa_lach",
+      "category": "produce",
+      "name_key": "crop.xa_lach.name",
+      "crop_id": "xa_lach",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    },
+    {
+      "id": "seed_ca_chua",
+      "category": "seed",
+      "name_key": "item.seed_ca_chua.name",
+      "crop_id": "ca_chua",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_ca_chua",
+      "category": "produce",
+      "name_key": "crop.ca_chua.name",
+      "crop_id": "ca_chua",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    },
+    {
+      "id": "seed_bap",
+      "category": "seed",
+      "name_key": "item.seed_bap.name",
+      "crop_id": "bap",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_bap",
+      "category": "produce",
+      "name_key": "crop.bap.name",
+      "crop_id": "bap",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    },
+    {
+      "id": "seed_lua",
+      "category": "seed",
+      "name_key": "item.seed_lua.name",
+      "crop_id": "lua",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_lua",
+      "category": "produce",
+      "name_key": "crop.lua.name",
+      "crop_id": "lua",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    },
+    {
+      "id": "seed_khoai_lang",
+      "category": "seed",
+      "name_key": "item.seed_khoai_lang.name",
+      "crop_id": "khoai_lang",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_khoai_lang",
+      "category": "produce",
+      "name_key": "crop.khoai_lang.name",
+      "crop_id": "khoai_lang",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    },
+    {
+      "id": "seed_dua_hau",
+      "category": "seed",
+      "name_key": "item.seed_dua_hau.name",
+      "crop_id": "dua_hau",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_dua_hau",
+      "category": "produce",
+      "name_key": "crop.dua_hau.name",
+      "crop_id": "dua_hau",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    },
+    {
+      "id": "seed_thanh_long",
+      "category": "seed",
+      "name_key": "item.seed_thanh_long.name",
+      "crop_id": "thanh_long",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_thanh_long",
+      "category": "produce",
+      "name_key": "crop.thanh_long.name",
+      "crop_id": "thanh_long",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    },
+    {
+      "id": "seed_xoai",
+      "category": "seed",
+      "name_key": "item.seed_xoai.name",
+      "crop_id": "xoai",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_xoai",
+      "category": "produce",
+      "name_key": "crop.xoai.name",
+      "crop_id": "xoai",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    },
+    {
+      "id": "seed_mit",
+      "category": "seed",
+      "name_key": "item.seed_mit.name",
+      "crop_id": "mit",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_mit",
+      "category": "produce",
+      "name_key": "crop.mit.name",
+      "crop_id": "mit",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    },
+    {
+      "id": "seed_sau_rieng",
+      "category": "seed",
+      "name_key": "item.seed_sau_rieng.name",
+      "crop_id": "sau_rieng",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:seed_price_xu"
+    },
+    {
+      "id": "produce_sau_rieng",
+      "category": "produce",
+      "name_key": "crop.sau_rieng.name",
+      "crop_id": "sau_rieng",
+      "tradeable": true,
+      "stack_limit": 999,
+      "price_source": "crops.json:gross_sale_xu_per_plot"
+    }
+  ]
+}
