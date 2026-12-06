@@ -27,6 +27,7 @@
 | HUD | Portrait, name, level, Xu short/exact, reputation, class, map name, minimap, zoom, placeholder watermark, safe-area margins, toasts, fade transitions | screenshots |
 | Backend | Docker Compose Nakama 3.25.0 + Postgres 16.4 (localhost only); TS module with healthcheck + protocol RPCs | smoke PASS |
 | Android | `export_presets.cfg` "Android Debug" (arm64, GLES3) | export blocked (see Limitations) |
+| Web build | Preset "Web" (no threads, custom Vietnamese shell `client/web/shell.html`), `tools/build_web.sh`; engine gzipped + base64 so every file is a web type under 32 MiB. Published as a private claude.ai artifact for playtesting | loads, renders and moves with keyboard in local headless Chromium |
 
 ## Partial
 - **Wallet / XP / reputation shown in HUD** are a local display-only profile (`client_config.json`), not an
@@ -84,6 +85,8 @@ A valid Android SDK path is required in Editor Settings.
 4. **No audio.** Ambient sound ids in `maps.json` are placeholders.
 5. Godot was run from a downloaded official 4.3-stable binary (not installed system-wide).
 6. Package name `com.example.vietlife.prototype` is a placeholder.
+7. Web build: not yet confirmed inside the claude.ai artifact viewer from this container (the viewer check
+   could not run here); first load downloads ~12 MB and decodes it in the browser.
 
 ## Changed files (this milestone)
 Everything under `vietlife/` is new: `client/` (project, scenes, scripts, data, localization, assets, tests,

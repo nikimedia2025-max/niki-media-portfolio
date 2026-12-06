@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>VIETLIFE – Bản chơi thử</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&display=swap">
+<style>
+/* VOICE: warm, playful village welcome; the game itself is the page.
+   IDEA: a rice-field loading card that gives way to the live game canvas.
+   PICTURE: the full-viewport Godot canvas; while loading, a layered paddy horizon.
+   COLOUR and TYPE: paddy green #2f6b3f, earth #c9a575, tile-roof red #c4553b; Be Vietnam Pro.
+   LAYOUT: canvas fills the screen; centred loader; portrait hint on narrow phones. */
+:root{color-scheme:dark;--bg:#163a26;--ink:#fff7e6;--earth:#c9a575;--roof:#c4553b;--leaf:#7fb35a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;touch-action:none;
+  font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+#canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+#canvas:focus{outline:none}
+#loader{position:fixed;inset:0;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(120% 80% at 50% 110%,#2f6b3f 0 40%,transparent 41%),
+  radial-gradient(140% 90% at 30% 120%,#3f7f45 0 45%,transparent 46%),linear-gradient(#f6c987,#e89a5c 45%,#163a26 46%);z-index:2;transition:opacity .4s}
+#loader.done{opacity:0;pointer-events:none}
+.card{width:min(440px,100%);background:rgba(18,40,28,.86);border:2px solid rgba(255,247,230,.25);border-radius:22px;
+  padding:28px 28px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+h1{margin:0;font-size:clamp(34px,7vw,48px);line-height:1.05;font-weight:800;letter-spacing:.5px;color:#ffe2a3}
+.sub{margin:6px 0 20px;font-size:16px;opacity:.9}
+.bar{height:14px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--leaf),#e9d39a);border-radius:99px;transition:width .2s}
+#msg{margin:10px 0 0;font-size:14px;opacity:.85;min-height:1.5em}
+.note{margin:16px 0 0;font-size:13px;opacity:.7}
+#err{display:none;margin-top:14px;padding:12px;border-radius:12px;background:#5b2a26;border:1px solid var(--roof);font-size:14px;text-align:left;white-space:pre-wrap}
+#fs{position:fixed;left:50%;transform:translateX(-50%);top:max(28px,env(safe-area-inset-top));z-index:3;
+  min-width:44px;min-height:36px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(16,24,30,.45);
+  color:#fff;font:600 13px "Be Vietnam Pro",sans-serif;display:none}
+#fs:focus-visible{outline:3px solid #ffe2a3}
+#rotate{position:fixed;inset:0;z-index:4;display:none;place-items:center;background:rgba(10,24,16,.94);text-align:center;padding:32px}
+#rotate p{margin:12px 0 18px;font-size:17px}
+#rotate button{min-height:44px;padding:0 20px;border-radius:14px;border:0;background:var(--earth);color:#24160c;font:700 16px "Be Vietnam Pro",sans-serif}
+.phone{width:64px;height:104px;border:5px solid var(--ink);border-radius:14px;margin:0 auto;animation:turn 2.4s ease-in-out infinite}
+@keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){.phone{animation:none;transform:rotate(-90deg)}.bar i,#loader{transition:none}}
+@media (orientation:portrait) and (max-width:700px){#rotate.show{display:grid}}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Trình duyệt không hỗ trợ canvas.</canvas>
+<noscript>Cần bật JavaScript để chơi.</noscript>
+
+<div id="loader" role="status" aria-live="polite">
+  <div class="card">
+    <h1>VIETLIFE</h1>
+    <p class="sub">Làng quê và phố thị thu nhỏ – bản chơi thử</p>
+    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <p id="msg">Đang tải trò chơi (khoảng 9 MB)…</p>
+    <div id="err"></div>
+    <p class="note">Bản thử nghiệm ngoại tuyến • Hình ảnh tạm thời, chưa phải đồ họa chính thức</p>
+  </div>
+</div>
+
+<div id="rotate"><div><div class="phone" aria-hidden="true"></div>
+  <p>Xoay ngang điện thoại để chơi thoải mái hơn.</p>
+  <button id="rotateOk" type="button">Vẫn chơi dọc</button></div></div>
+
+<button id="fs" type="button">Toàn màn hình</button>
+
+<script>
+{
+  // The page host serves only web file types and caps a file at 32 MiB, so the build ships the engine
+  // (gzip) and the game pack as base64 text files; they are decoded here before Godot sees them.
+  const nativeFetch = window.fetch.bind(window);
+  const MAP = { 'index.wasm': ['engine.wasm.gz.b64.txt', true, 'application/wasm'],
+                'index.pck': ['game.pck.b64.txt', false, 'application/octet-stream'] };
+  const b64ToBytes = (t) => {
+    const bin = atob(t.replace(/\s+/g, ''));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  };
+  window.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    const m = /(?:^|\/)(index\.(?:wasm|pck))(?:\?|$)/.exec(url);
+    if (!m) return nativeFetch(input, init);
+    const [file, gz, type] = MAP[m[1]];
+    const res = await nativeFetch(url.replace(m[1], file), init);
+    if (!res.ok) return res;
+    const bytes = b64ToBytes(await res.text());
+    const body = gz ? new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')) : bytes;
+    return new Response(body, { status: 200, headers: { 'Content-Type': type } });
+  };
+}
+</script>
+<script src="$GODOT_URL"></script>
+<script>
+{
+  const GODOT_CONFIG = $GODOT_CONFIG;
+  GODOT_CONFIG.ensureCrossOriginIsolationHeaders = false;
+  const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+  const engine = new Engine(GODOT_CONFIG);
+  const loader = document.getElementById('loader');
+  const prog = document.getElementById('prog');
+  const msg = document.getElementById('msg');
+  const err = document.getElementById('err');
+  const fs = document.getElementById('fs');
+  const rotate = document.getElementById('rotate');
+
+  const showError = (e) => {
+    console.error(e);
+    msg.textContent = 'Không khởi động được trò chơi.';
+    err.style.display = 'block';
+    err.textContent = (e && e.message) ? e.message : String(e);
+  };
+
+  try { if (!sessionStorage.getItem('vl-rotate-ok')) rotate.classList.add('show'); } catch (_) { rotate.classList.add('show'); }
+  document.getElementById('rotateOk').addEventListener('click', () => {
+    rotate.classList.remove('show');
+    try { sessionStorage.setItem('vl-rotate-ok', '1'); } catch (_) {}
+  });
+
+  fs.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch (_) { fs.style.display = 'none'; }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fs.textContent = document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+  });
+
+  const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+  if (missing.length) {
+    showError('Trình duyệt thiếu tính năng cần thiết:\n' + missing.join('\n'));
+  } else if (typeof DecompressionStream === 'undefined') {
+    showError('Trình duyệt quá cũ (thiếu DecompressionStream). Hãy cập nhật Chrome, Edge, Firefox hoặc Safari 16.4+.');
+  } else {
+    engine.startGame({
+      onProgress: (current, total) => {
+        if (total > 0) prog.style.width = Math.min(100, (current / total) * 100).toFixed(1) + '%';
+        if (current >= total && total > 0) msg.textContent = 'Đang khởi động…';
+      },
+    }).then(() => {
+      loader.classList.add('done');
+      setTimeout(() => loader.remove(), 500);
+      if (document.fullscreenEnabled) fs.style.display = 'block';
+      document.getElementById('canvas').focus();
+    }, showError);
+  }
+}
+</script>
+</body>
+</html>
