@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhân vật Nub</title>
+<meta name="claude:search" content="Trang thiết kế nhân vật hoạt hình 3D dạng khối tên Nub, theo phong cách avatar noob kiểu game xếp khối: đầu vàng, áo xanh dương, quần xanh lá. Người xem kéo để xoay nhân vật, đổi biểu cảm, động tác (vẫy tay, nhảy, chạy, nhún), bảng màu và mũ. Bên dưới là hồ sơ nhân vật, bảng màu chuẩn, tỷ lệ khối và ý tưởng video Shorts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#4fb6ff,#0e2240);--bg2:light-dark(#ffffff,#13294a);--ink:light-dark(#0b2340,#eef5ff);--soft:light-dark(#3d5674,#a9bfdc);--card:light-dark(#eaf6ff,#1a3560);--grass:#7fc241;--acc:#ffcf24;--line:light-dark(#cfe4f5,#284b7c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg2);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,6vw,52px)}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:18px}
+h3{font-size:22px;margin-bottom:6px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--bg);color:#fff;position:relative}
+.hero p.lead{font-size:18px;max-width:60ch;margin:10px 0 22px;color:light-dark(#eaf6ff,#c9dbf2)}
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:stretch}
+#view{position:relative;height:clamp(380px,62vh,620px);border-radius:28px;background:linear-gradient(#8fd2ff,#bfe7ff 70%);overflow:hidden;cursor:grab;touch-action:none}
+:root[data-theme=dark] #view{background:linear-gradient(#0a1a33,#1d3c6b 70%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #view{background:linear-gradient(#0a1a33,#1d3c6b 70%)}}
+#view canvas{display:block;width:100%;height:100%}
+#view .hint{position:absolute;left:16px;bottom:14px;font-size:14px;font-weight:600;color:#0b2340;background:#ffffffcc;padding:6px 12px;border-radius:999px}
+#view .tag{position:absolute;right:16px;top:14px;font-family:"Lilita One";font-size:24px;color:#0b2340;background:var(--acc);padding:4px 14px;border-radius:12px;transform:rotate(3deg)}
+.panel{background:var(--bg2);color:var(--ink);border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:18px}
+.panel h3{font-size:19px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:800 15px Nunito,sans-serif;min-height:44px;padding:0 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg2);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:4px;vertical-align:-2px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cols label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--soft)}
+input[type=color]{width:100%;height:44px;border:2px solid var(--line);border-radius:12px;background:none;padding:3px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.traits{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.traits li{background:var(--card);border-radius:18px;padding:14px 16px}
+.traits b{display:block;font-size:17px}
+.pal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.chip{border-radius:20px;padding:14px;min-height:130px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;color:#0b2340}
+.chip b{font-family:"Lilita One";font-size:20px;font-weight:400}
+.chip button{min-height:36px;padding:0 10px;font-size:14px;background:#ffffffd9;border:0;color:#0b2340;align-self:flex-start}
+.prop{display:grid;gap:8px}
+.prop div{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:10px;font-weight:600}
+.prop span{display:block;height:26px;border-radius:8px;background:var(--ink);color:var(--bg2);font-size:13px;padding:3px 10px;white-space:nowrap}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.idea{background:var(--card);border-radius:20px;padding:18px}
+.idea small{display:inline-block;font-weight:800;font-size:13px;background:var(--acc);color:#0b2340;border-radius:8px;padding:2px 8px;margin-bottom:8px}
+.idea p{margin:6px 0 0;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin-top:18px}
+.foot{background:var(--grass);color:#10300a;font-weight:600}
+@media(max-width:860px){.stage,.grid2{grid-template-columns:minmax(0,1fr)}.pal{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band hero">
+ <div class="wrap">
+  <h1>Nub, nhân vật khối cho kênh Shorts</h1>
+  <p class="lead">Một bạn noob ngây ngô, không nói câu nào, chỉ biểu cảm và hành động. Kéo để xoay, rồi thử đổi mặt, động tác và màu.</p>
+  <div class="stage">
+   <div id="view"><span class="tag">NUB</span><span class="hint" id="hint">Đang tải mô hình 3D…</span></div>
+   <div class="panel">
+    <div><h3>Biểu cảm</h3><div class="row" id="faces"></div></div>
+    <div><h3>Động tác</h3><div class="row" id="moves"></div></div>
+    <div><h3>Bảng màu</h3><div class="row" id="presets"></div></div>
+    <div class="cols">
+     <label for="cSkin">Da<input type="color" id="cSkin" value="#f5cd30"></label>
+     <label for="cShirt">Áo<input type="color" id="cShirt" value="#1b6fc9"></label>
+     <label for="cPants">Quần<input type="color" id="cPants" value="#8fbf3f"></label>
+    </div>
+    <div class="row"><button id="cap" aria-pressed="false">Đội mũ</button><button id="spin" aria-pressed="true">Tự xoay</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap grid2">
+  <div>
+   <h2>Nub là ai</h2>
+   <ul class="traits">
+    <li><b>Tính cách</b>Ngây ngô, tò mò, làm gì cũng hỏng, nhưng hay vô tình thắng ở cuối video.</li>
+    <li><b>Không nói</b>Kể chuyện bằng mặt, dáng người và âm thanh. Người xem ở nước nào cũng hiểu.</li>
+    <li><b>Dấu hiệu nhận ra</b>Đầu vuông vàng, mặt cười đơn giản, áo xanh dương, quần xanh lá. Lúc buồn thì đôi tay buông thõng.</li>
+    <li><b>Âm thanh riêng</b>Mỗi lần Nub bất ngờ có một tiếng "bíp" ngắn, nghe một lần là nhớ.</li>
+    <li><b>Bạn diễn</b>Hợp nhất là đi cặp với một con vật dễ thương làm "người lớn" bình tĩnh (ví dụ một bé chuột lang nước) để tạo tương phản.</li>
+   </ul>
+  </div>
+  <div>
+   <h2>Bảng màu chuẩn</h2>
+   <div class="pal" id="pal"></div>
+   <h3 style="margin-top:26px">Tỷ lệ khối (đơn vị ô)</h3>
+   <div class="prop" id="prop"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+ <div class="wrap">
+  <h2>6 ý tưởng Shorts cho Nub</h2>
+  <div class="ideas" id="ideas"></div>
+  <p class="note">Ý tưởng mẫu, dựa trên các format so sánh đã phân tích ở kênh tham khảo. Nên đặt tên và logo kênh riêng, không dùng tên hay logo của game để tránh vấn đề thương hiệu.</p>
+ </div>
+</section>
+
+<footer class="band foot"><div class="wrap">Nub · mô hình xem trước. Màu và tỷ lệ ở trên dùng được ngay trong Blender, Roblox Studio hoặc phần mềm dựng hình khác.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const FACES=[['vui','Vui'],['ngac','Ngạc nhiên'],['buon','Buồn'],['nghich','Tinh nghịch'],['tuc','Tức']];
+const MOVES=[['dung','Đứng'],['vay','Vẫy tay'],['nhay','Nhảy múa'],['chay','Chạy'],['nhun','Nhún nhảy']];
+const PRESETS=[
+ {k:'co',n:'Cổ điển',c:['#f5cd30','#1b6fc9','#8fbf3f']},
+ {k:'hong',n:'Kẹo dâu',c:['#ffd7b0','#ff6fa8','#6c4bd8']},
+ {k:'dem',n:'Ninja đêm',c:['#f2c14e','#20232f','#3a3f55']},
+ {k:'he',n:'Mùa hè',c:['#f5cd30','#ff8a2a','#2bb3c0']}
+];
+const PAL=[['Vàng da','#f5cd30'],['Xanh áo','#1b6fc9'],['Xanh quần','#8fbf3f'],['Mũ đỏ','#e8403a'],['Mặt','#1c1c1c'],['Nền trời','#4fb6ff']];
+const PROP=[['Đầu',1.2,'1,2 × 1,2 × 1,2'],['Thân',2,'2 × 2 × 1'],['Tay',2,'1 × 2 × 1'],['Chân',2,'1 × 2 × 1'],['Tổng chiều cao',5.2,'≈ 5,2']];
+const IDEAS=[
+ ['1 giây vs 1 phút vs 1 giờ','Nub nấu mì','Mức 1 giây cháy khét, 1 phút ăn được, 1 giờ thành tiệc buffet. Cảnh cuối là bất ngờ.'],
+ ['2000 vs 2026 vs 2050','Nub đi học','Cặp sách, rồi điện thoại, rồi robot đi học thay. Mỗi đoạn 5 đến 7 giây.'],
+ ['Tình huống gia đình','Khi bố cầm lái','Nub ngồi ghế sau. Mặt chuyển từ vui sang ngạc nhiên rồi tái mét theo từng khúc cua.'],
+ ['Level 1 vs Level 100','Nub xây nhà','Level 1 là cái hộp, level 100 là lâu đài. Cuối video lâu đài đổ vì Nub rút một khối.'],
+ ['Rẻ vs đắt','Thú cưng 1 nghìn vs 1 triệu','Con rẻ thì đáng yêu và trung thành, con đắt thì kiêu. Kết thúc ấm áp, dễ được bấm thích.'],
+ ['Trend âm thanh','Khi mẹ gọi về ăn cơm','Nub đang chơi, nghe gọi thì chạy hết tốc lực. Ghép vào âm thanh đang thịnh hành.']
+];
+
+const btn=(arr,box,cur,fn)=>{$(box).innerHTML=arr.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===cur}">${n}</button>`).join('');
+ $(box).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$(box).children].forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.k)})};
+$('presets').innerHTML=PRESETS.map(p=>`<button data-k="${p.k}" aria-pressed="${p.k==='co'}">${p.c.map(c=>`<i class="sw" style="background:${c}"></i>`).join('')}${p.n}</button>`).join('');
+$('pal').innerHTML=PAL.map(([n,c])=>`<div class="chip" style="background:${c};color:${c==='#1c1c1c'||c==='#1b6fc9'?'#fff':'#0b2340'}"><b>${n}</b><button data-c="${c}">${c}</button></div>`).join('');
+$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;
+ (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>{b.textContent='Đã chép';setTimeout(()=>b.textContent=c,1200)}).catch(()=>{})});
+$('prop').innerHTML=PROP.map(([n,v,t])=>`<div>${n}<span style="width:${Math.round(v/5.2*100)}%">${t}</span></div>`).join('');
+$('ideas').innerHTML=IDEAS.map(([f,t,d])=>`<div class="idea"><small>${f}</small><h3>${t}</h3><p>${d}</p></div>`).join('');
+
+const st={face:'vui',move:'vay',cap:false,spin:true,col:['#f5cd30','#1b6fc9','#8fbf3f']};
+
+if(!window.THREE){$('hint').textContent='Không tải được thư viện 3D';}
+else{
+const view=$('view');
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;
+view.prepend(R.domElement);
+const S=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,1,0.1,100);cam.position.set(0,3.2,15);cam.lookAt(0,2.4,0);
+S.add(new THREE.HemisphereLight(0xffffff,0x5a7a3a,0.75));
+const sun=new THREE.DirectionalLight(0xffffff,0.9);sun.position.set(5,10,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-6,right:6,top:8,bottom:-4});S.add(sun);
+const mat=c=>new THREE.MeshLambertMaterial({color:new THREE.Color(c).convertSRGBToLinear()});
+const ground=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.4,0.4,48),mat("#5fae2e"));
+ground.position.y=-0.2;ground.receiveShadow=true;S.add(ground);
+
+
+const box=(w,h,d,m)=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);g.castShadow=true;return g};
+const mSkin=mat(st.col[0]),mShirt=mat(st.col[1]),mPants=mat(st.col[2]);
+
+const fc=document.createElement('canvas');fc.width=fc.height=256;
+const ftex=new THREE.CanvasTexture(fc);ftex.encoding=THREE.sRGBEncoding;
+const mFace=new THREE.MeshLambertMaterial({map:ftex});
+function drawFace(){
+ const x=fc.getContext('2d');x.fillStyle=st.col[0];x.fillRect(0,0,256,256);
+ x.fillStyle='#1c1c1c';x.strokeStyle='#1c1c1c';x.lineCap='round';x.lineWidth=12;
+ const eye=(cx,cy,rx,ry)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill()};
+ const f=st.face;
+ if(f==='vui'){eye(88,100,13,20);eye(168,100,13,20);x.beginPath();x.arc(128,140,52,.2*Math.PI,.8*Math.PI);x.stroke()}
+ if(f==='ngac'){x.fillStyle='#fff';eye(88,98,26,30);eye(168,98,26,30);x.fillStyle='#1c1c1c';eye(88,102,12,14);eye(168,102,12,14);eye(128,182,18,24)}
+ if(f==='buon'){eye(88,104,12,17);eye(168,104,12,17);x.beginPath();x.arc(128,205,44,1.2*Math.PI,1.8*Math.PI);x.stroke();
+  x.fillStyle='#5cc8ff';x.beginPath();x.ellipse(80,140,8,14,0,0,7);x.fill()}
+ if(f==='nghich'){eye(88,100,13,20);x.beginPath();x.moveTo(150,102);x.lineTo(186,96);x.stroke();
+  x.beginPath();x.arc(128,140,50,.15*Math.PI,.85*Math.PI);x.stroke();x.fillStyle='#ff6b8a';x.beginPath();x.ellipse(144,188,16,20,0,0,Math.PI);x.fill()}
+ if(f==='tuc'){eye(90,110,12,15);eye(166,110,12,15);x.beginPath();x.moveTo(62,72);x.lineTo(110,92);x.moveTo(194,72);x.lineTo(146,92);x.stroke();
+  x.beginPath();x.moveTo(96,178);x.lineTo(160,178);x.stroke()}
+ ftex.needsUpdate=true;
+}
+
+const root=new THREE.Group();S.add(root);
+const body=new THREE.Group();root.add(body);
+const torso=box(2,2,1,mShirt);torso.position.y=3;body.add(torso);
+const head=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,1.2),[mSkin,mSkin,mSkin,mSkin,mFace,mSkin]);head.castShadow=true;
+const headG=new THREE.Group();headG.position.y=4;head.position.y=0.6;headG.add(head);body.add(headG);
+const neck=box(0.6,0.12,0.6,mSkin);neck.position.y=4.03;body.add(neck);
+const cap=new THREE.Group();const mCap=mat('#e8403a');
+const capTop=box(1.3,0.45,1.3,mCap);capTop.position.y=1.38;const brim=box(1.3,0.12,0.7,mCap);brim.position.set(0,1.2,0.95);
+cap.add(capTop,brim);cap.visible=false;headG.add(cap);
+const limb=(x,y,m)=>{const p=new THREE.Group();p.position.set(x,y,0);const b=box(1,2,1,m);b.position.y=-1;p.add(b);body.add(p);return p};
+const armL=limb(-1.5,4,mSkin),armR=limb(1.5,4,mSkin),legL=limb(-0.5,2,mPants),legR=limb(0.5,2,mPants);
+drawFace();
+
+let rotY=0.35,vel=0,drag=null;
+view.addEventListener('pointerdown',e=>{drag=e.clientX;view.setPointerCapture(e.pointerId);view.style.cursor='grabbing'});
+view.addEventListener('pointermove',e=>{if(drag===null)return;const d=(e.clientX-drag)*0.012;rotY+=d;vel=d;drag=e.clientX});
+const up=()=>{drag=null;view.style.cursor='grab'};view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+
+const size=()=>{const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;
+ cam.position.z=w/h<0.8?19:15;cam.updateProjectionMatrix()};
+const ro=new ResizeObserver(size);ro.observe(view);size();
+$('hint').textContent='Kéo để xoay';
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clock=new THREE.Clock();
+function pose(t){
+ const s=Math.sin;[armL,armR,legL,legR].forEach(p=>p.rotation.set(0,0,0));body.position.y=0;body.rotation.set(0,0,0);headG.rotation.set(0,0,0);
+ const m=st.move;
+ if(m==='dung'){body.position.y=s(t*2)*0.04;armL.rotation.z=-0.06;armR.rotation.z=0.06;headG.rotation.y=s(t*0.7)*0.15}
+ if(m==='vay'){armR.rotation.z=2.6+s(t*8)*0.35;armL.rotation.z=-0.08;headG.rotation.z=s(t*4)*0.06;body.position.y=Math.abs(s(t*4))*0.05}
+ if(m==='nhay'){const a=s(t*6);armL.rotation.z=-1.2-a*0.9;armR.rotation.z=1.2-a*0.9;legL.rotation.z=Math.max(0,a)*0.4;legR.rotation.z=Math.min(0,a)*0.4;
+  body.rotation.y=s(t*3)*0.5;body.position.y=Math.abs(a)*0.25;headG.rotation.z=a*0.12}
+ if(m==='chay'){const a=s(t*11);armL.rotation.x=a*1.1;armR.rotation.x=-a*1.1;legL.rotation.x=-a*0.9;legR.rotation.x=a*0.9;body.position.y=Math.abs(a)*0.18;body.rotation.x=0.08}
+ if(m==='nhun'){const j=Math.max(0,s(t*5));body.position.y=j*1.1;armL.rotation.z=-0.4-j*2;armR.rotation.z=0.4+j*2;legL.rotation.x=-j*0.3;legR.rotation.x=j*0.3}
+}
+function loop(){
+ const t=clock.getElapsedTime();
+ if(drag===null){if(st.spin&&!reduce)rotY+=0.006;rotY+=vel;vel*=0.92}
+ root.rotation.y=rotY;pose(reduce?0.4:t);R.render(S,cam);requestAnimationFrame(loop);
+}
+loop();
+
+const setCol=()=>{[mSkin,mShirt,mPants].forEach((m,i)=>m.color.set(st.col[i]).convertSRGBToLinear());
+ $('cSkin').value=st.col[0];$('cShirt').value=st.col[1];$('cPants').value=st.col[2];drawFace()};
+btn(FACES,'faces',st.face,k=>{st.face=k;drawFace()});
+btn(MOVES,'moves',st.move,k=>{st.move=k});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('presets').children].forEach(x=>x.setAttribute('aria-pressed',x===b));
+ st.col=[...PRESETS.find(p=>p.k===b.dataset.k).c];setCol()});
+['cSkin','cShirt','cPants'].forEach((id,i)=>$(id).addEventListener('input',e=>{st.col[i]=e.target.value;setCol()}));
+$('cap').addEventListener('click',e=>{st.cap=!st.cap;cap.visible=st.cap;e.currentTarget.setAttribute('aria-pressed',st.cap)});
+$('spin').addEventListener('click',e=>{st.spin=!st.spin;e.currentTarget.setAttribute('aria-pressed',st.spin)});
+}
+}
+</script>
+</body>
+</html>
