@@ -217,16 +217,28 @@ async function makeImages(idx, force) {
     if (!t) throw new Error("Chưa thấy tab Google Flow (bước 3). Mở Flow trong cùng cửa sổ Chrome này rồi bấm Kiểm tra.");
     await flowSend({ type: "flow-ping" });   // connects now, so a problem shows before any work starts
   }
+  const failed = []; let lastErr = "";
   for (const [n, i] of idx.entries()) {
     if (stopFlag) throw new Error("Đã dừng.");
     const shot = P.shots[i];
     if (!force && shot.hasImage) continue;
-    status(`Tạo hình cảnh ${shot.id} (${n + 1}/${idx.length}) trên ${s.imageProvider === "gemini" ? "Gemini" : "Google Flow"}…`, n / idx.length);
-    let blob, tries = 0;
-    for (;;) { try { blob = await generateImage(s, shot, host()); break; } catch (e) { if (++tries >= 2 || stopFlag) throw new Error(`Cảnh ${shot.id}: ${e.message}`); await sleep(5000); } }
+    status(`Tạo hình cảnh ${shot.id} (${n + 1}/${idx.length}) trên ${s.imageProvider === "gemini" ? "Gemini" : "Google Flow"}…${failed.length ? ` · lỗi ${failed.length} cảnh` : ""}`, n / idx.length);
+    let blob = null, err = null;
+    for (let tries = 0; tries < 2 && !blob && !stopFlag; tries++) {
+      try { blob = await generateImage(s, shot, host()); } catch (e) { err = e; if (tries === 0) await sleep(5000); }
+    }
+    if (!blob) {
+      if (stopFlag) throw new Error("Đã dừng.");
+      failed.push(shot.id);
+      if (idx.length === 1) throw new Error(`Cảnh ${shot.id}: ${err?.message || err}`);
+      lastErr = err?.message || String(err);
+      continue;
+    }
     await putBlob("img:" + shot.id, blob); shot.hasImage = true; bitmaps.delete(shot.id); save(); showThumb(i); still(i);
     if (s.imageProvider !== "gemini" && s.flowDelay) await sleep(s.flowDelay * 1000);
   }
+  if (failed.length) status(`Xong phần hình, còn ${failed.length} cảnh lỗi (${failed.slice(0, 10).join(", ")}${failed.length > 10 ? "…" : ""}). Bấm “Tạo lại hình” ở từng cảnh, hoặc “Chỉ tạo hình” để thử lại tất cả cảnh còn trống. Lỗi gần nhất: ${lastErr}`, null, true);
+  return failed;
 }
 
 // ------------------------------------------------------------------ video
@@ -257,7 +269,7 @@ async function step(fn) {
   try { await fn(); } catch (e) { fail(e); }
   lock(false); renderCards();
 }
-$("doImages").onclick = () => step(async () => { await makeImages(all()); status("Đã tạo xong hình.", 1); });
+$("doImages").onclick = () => step(async () => { if (!(await makeImages(all())).length) status("Đã tạo xong hình.", 1); });
 $("doRender").onclick = () => step(render);
 $("runAll").onclick = () => step(async () => { await makeImages(all()); renderCards(); await render(); });
 $("stop").onclick = () => { stopFlag = true; $("voicePlayer").pause(); status("Đang dừng…"); };

@@ -27,7 +27,8 @@
   function cssPath(el) {
     if (el.id && !/\d{3,}/.test(el.id)) return "#" + CSS.escape(el.id);
     const parts = [];
-    for (let n = el; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) {
+    let n = el;
+    for (; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) {
       for (const a of ["data-testid", "aria-label", "name", "placeholder"]) {
         const v = n.getAttribute(a);
         if (v && document.querySelectorAll(`${n.localName}[${a}="${CSS.escape(v)}"]`).length === 1) {
@@ -37,30 +38,71 @@
       let i = 1; for (let s = n.previousElementSibling; s; s = s.previousElementSibling) if (s.localName === n.localName) i++;
       parts.unshift(`${n.localName}:nth-of-type(${i})`);
     }
-    return "body > " + parts.join(" > ");
+    return (n === document.body ? "body > " : "") + parts.join(" > ");   // inside a shadow root: path from that root
   }
 
   // ---------------------------------------------------------- finding things
   async function promptBox() {
     const s = await saved();
-    if (s.prompt) { const el = deepOne(s.prompt); if (visible(el)) return el; }
+    if (s.prompt) { const el = deepOne(s.prompt); if (visible(el) && el.matches('textarea, input, [contenteditable], [contenteditable] *, [role="textbox"]')) return el.closest?.("[contenteditable]") || el; }
     const cands = deepAll('textarea, [contenteditable="true"], [contenteditable="plaintext-only"], [role="textbox"]').filter(visible);
     cands.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height);
     return cands[0] || null;
   }
 
-  const GEN = /(generate|create|send|submit|tạo|gửi|arrow_forward|arrow_upward|spark)/i;
-  async function generateButton(box) {
+  // The send button of Flow's composer is a round "→" icon next to a ✦ mode toggle, a ⚙ settings button and a "+".
+  const GEN = /(arrow_forward|arrow_upward|send|submit|generate|create|tạo|gửi|run)/i;
+  const NOT = /(spark|setting|cài đặt|tune|add|thêm|attach|close|đóng|clear|xoá|xóa|mode|chế độ|menu|more|help|trợ giúp|panel|expand|collapse|thu gọn|upload|tải|model|voice|mic)/i;
+  const label = b => [b.getAttribute("aria-label"), b.getAttribute("title"), b.getAttribute("data-tooltip"), b.textContent].filter(Boolean).join(" ").trim();
+  const enabled = b => !b.disabled && b.getAttribute("aria-disabled") !== "true";
+
+  // the smallest ancestor of the prompt box that also holds the composer's buttons
+  function composer(box) {
+    for (let n = box; n && n !== document.body; n = n.parentElement || n.getRootNode()?.host) {
+      const bs = deepAll("button, [role=button]", n).filter(visible);
+      if (bs.length >= 2 && n.getBoundingClientRect().height < innerHeight * 0.7) return n;
+    }
+    return document;
+  }
+  async function generateButton(box, any = false) {
     const s = await saved();
-    if (s.button) { const el = deepOne(s.button); if (visible(el)) return el; }
-    const btns = deepAll("button, [role=button]").filter(b => visible(b) && !b.disabled && b.getAttribute("aria-disabled") !== "true");
-    const label = b => [b.getAttribute("aria-label"), b.title, b.textContent].join(" ");
-    const named = btns.filter(b => GEN.test(label(b)));
-    if (!box) return named[0] || null;
-    const br = box.getBoundingClientRect();
-    const dist = b => { const r = b.getBoundingClientRect(); return Math.hypot(r.left - br.right, r.top - br.bottom); };
-    named.sort((a, b) => dist(a) - dist(b));
-    return named[0] || null;
+    if (s.button) { const el = deepOne(s.button); if (visible(el) && el.matches("button, [role=button], button *") && (any || enabled(el.closest("button,[role=button]") || el))) return el.closest("button,[role=button]") || el; }
+    const root = box ? composer(box) : document;
+    const btns = deepAll("button, [role=button]", root).filter(b => visible(b) && (any || enabled(b)) && !(box && box.contains(b)));
+    const named = btns.filter(b => GEN.test(label(b)) && !NOT.test(label(b)));
+    if (named.length) return named.at(-1);
+    // no usable name: the send button is the right-most one on the bottom row of the composer
+    const free = btns.filter(b => !NOT.test(label(b)));
+    free.sort((a, b) => { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return (rb.bottom - ra.bottom) > 8 ? 1 : (ra.bottom - rb.bottom) > 8 ? -1 : rb.right - ra.right; });
+    return free[0] || null;
+  }
+  // a real-looking click: some buttons listen to pointer events, not only "click"
+  function press(el) {
+    const r = el.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0, pointerId: 1, pointerType: "mouse", isPrimary: true };
+    el.dispatchEvent(new PointerEvent("pointerover", o)); el.dispatchEvent(new PointerEvent("pointerdown", o)); el.dispatchEvent(new MouseEvent("mousedown", o));
+    el.focus?.();
+    el.dispatchEvent(new PointerEvent("pointerup", o)); el.dispatchEvent(new MouseEvent("mouseup", o)); el.click();
+  }
+  const boxText = el => (el.value ?? el.textContent ?? "").trim();
+  const busy = () => deepAll("[role=progressbar], progress").filter(visible).length + (document.body.innerText.match(/\b\d{1,3}\s?%/g) || []).length;
+
+  /** Clicks Generate and waits until Flow has visibly accepted the prompt. */
+  async function submit(box, prompt, beforeImgs) {
+    const busy0 = busy();
+    const started = () => boxText(box) !== prompt.trim() || busy() > busy0 || bigImages().some(i => !beforeImgs.has(i.currentSrc || i.src));
+    const attempts = [
+      async () => { // the button: wait until Flow enables it
+        let btn = null; for (let i = 0; i < 20 && !(btn = await generateButton(box)); i++) await sleep(250);
+        if (!btn) btn = await generateButton(box, true);
+        if (btn) press(btn); return !!btn; },
+      async () => { box.focus(); for (const t of ["keydown", "keypress", "keyup"]) box.dispatchEvent(new KeyboardEvent(t, { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true, composed: true })); return true; },
+      async () => { box.focus(); box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, ctrlKey: true, metaKey: true, bubbles: true, cancelable: true, composed: true })); return true; },
+    ];
+    for (const go of attempts) {
+      if (!(await go())) continue;
+      for (let i = 0; i < 16; i++) { await sleep(250); if (started()) return true; }
+    }
+    return false;
   }
 
   function setText(el, text) {
@@ -95,11 +137,14 @@
     return true;
   }
 
-  const bigImages = () => deepAll("img").filter(i => i.complete && i.naturalWidth >= 400 && i.naturalHeight >= 220 && visible(i));
+  const bigImages = () => deepAll("img").filter(i => i.complete && i.naturalWidth >= 256 && i.naturalHeight >= 144 && i.getBoundingClientRect().width >= 120 && visible(i));
 
   async function toData(img) {
     const src = img.currentSrc || img.src;
     if (src.startsWith("data:")) return { data: src };
+    const full = /googleusercontent\.com|ggpht\.com/.test(src) && /=[swh]\d+[^/]*$/.test(src) ? src.replace(/=[swh]\d+[^/]*$/, "=s0") : null;
+    if (full) try { const r = await fetch(full, { credentials: "include" }); if (r.ok) { const b = await r.blob();
+      return { data: await new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); }), url: full }; } } catch {}
     // try to read it here first (same site as Flow), so the studio needs no access to the image server
     try { const r = await fetch(src, { credentials: "include" }); if (r.ok) { const b = await r.blob();
       return { data: await new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); }), url: src }; } } catch {}
@@ -118,10 +163,9 @@
     let attached = false;
     if (refs.length) attached = await attach(refs);
     setText(box, prompt);
-    await sleep(600);
-    const btn = await generateButton(box);
-    if (btn) btn.click();
-    else box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true }));
+    await sleep(500);
+    if (!(await submit(box, prompt, before)))
+      throw new Error("Đã điền prompt nhưng Flow không bắt đầu tạo. Bấm “Dạy vị trí” và chỉ đúng nút → (Tạo) của Flow, rồi chạy lại.");
 
     const t0 = Date.now();
     let found = [], stableSince = 0;
@@ -148,20 +192,27 @@
         background: "#ffd23f", color: "#111", font: "600 16px system-ui", padding: "12px 18px", border: "3px solid #111", borderRadius: "10px" });
       document.body.appendChild(tip);
       let last = null;
-      const over = e => { if (last) last.style.outline = ""; last = e.target; last.style.outline = "3px solid #ff3b30"; };
-      const done = v => { document.removeEventListener("mouseover", over, true); document.removeEventListener("click", click, true);
-        document.removeEventListener("keydown", key, true); if (last) last.style.outline = ""; tip.remove(); resolve(v); };
-      const click = e => { e.preventDefault(); e.stopPropagation(); done(cssPath(e.target.closest("button,[role=button],textarea,[contenteditable],input,label") || e.target)); };
+      const target = e => { const t = e.composedPath()[0]; return t && t.nodeType === 1 ? t : e.target; };
+      const block = e => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+      // pointer events also reach a disabled button (Flow's → stays disabled while the prompt box is empty); click does not
+      const over = e => { if (last) last.style.outline = ""; last = target(e); last.style.outline = "3px solid #ff3b30"; };
+      const down = e => { block(e); const t = target(e);
+        done(cssPath(t.closest("button,[role=button],textarea,[contenteditable],input,label") || t)); };
       const key = e => { if (e.key === "Escape") done(null); };
-      document.addEventListener("mouseover", over, true);
-      document.addEventListener("click", click, true);
-      document.addEventListener("keydown", key, true);
+      const evs = [["pointerover", over], ["pointerdown", down], ["mousedown", block], ["mouseup", block], ["pointerup", block], ["click", block], ["keydown", key]];
+      const done = v => { if (last) last.style.outline = ""; tip.remove();
+        // keep swallowing the rest of this click for a moment so Flow does not react to it
+        setTimeout(() => evs.forEach(([t, f]) => document.removeEventListener(t, f, true)), 400);
+        evs.forEach(([t, f]) => t === "pointerover" || t === "pointerdown" || t === "keydown" ? document.removeEventListener(t, f, true) : 0);
+        resolve(v); };
+      evs.forEach(([t, f]) => document.addEventListener(t, f, true));
     });
   }
   async function calibrate() {
     const s = await saved();
     const p = await pick("StickStory: bấm vào Ô NHẬP PROMPT của Flow"); if (p) s.prompt = p;
-    const b = await pick("StickStory: bấm vào NÚT TẠO (Generate)"); if (b) s.button = b;
+    await sleep(600);
+    const b = await pick("StickStory: bấm vào NÚT TẠO (nút mũi tên →)"); if (b) s.button = b;
     await chrome.storage.local.set({ flowSelectors: s });
     return s;
   }
@@ -172,7 +223,7 @@
     (async () => {
       try {
         if (msg.type === "flow-ping") { const box = await promptBox();
-          return reply({ ok: true, ready: !!box, url: location.href, button: !!(await generateButton(box)), signedOut: /accounts\.google|sign in|đăng nhập/i.test(document.title) }); }
+          return reply({ ok: true, ready: !!box, url: location.href, button: !!(await generateButton(box, true)), signedOut: /accounts\.google|sign in|đăng nhập/i.test(document.title) }); }
         if (msg.type === "flow-calibrate") return reply({ ok: true, selectors: await calibrate() });
         if (msg.type === "flow-generate") return reply({ ok: true, ...(await generate(msg)) });
         reply({ ok: false, error: "unknown message" });
