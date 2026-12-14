@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "StickStory Studio",
-  "version": "0.6.0",
-  "description": "Kịch bản + file giọng của bạn → Google Flow vẽ hình → tự dựng video khớp giọng, có hiệu ứng.",
+  "name": "Seven Video AI",
+  "version": "0.7.0",
+  "description": "Kịch bản (+ giọng đọc nếu có) → Google Flow làm clip video từng cảnh với nhân vật của bạn → tự dựng video hoàn chỉnh.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -10,7 +10,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "StickStory Studio (mở ở cạnh phải)"
+    "default_title": "Seven Video AI (mở ở cạnh phải)"
   },
   "background": {
     "service_worker": "background.js"
@@ -26,6 +26,7 @@
   ],
   "host_permissions": [
     "https://labs.google/*",
+    "https://flow.google.com/*",
     "https://*.ggpht.com/*",
     "https://*.withgoogle.com/*",
     "https://*.google.com/*",
@@ -40,7 +41,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://labs.google/*"
+        "https://labs.google/*",
+        "https://flow.google.com/*"
       ],
       "js": [
         "flow_content.js"

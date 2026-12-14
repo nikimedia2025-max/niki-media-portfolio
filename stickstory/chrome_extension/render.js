@@ -16,6 +16,7 @@ export function timeline(shots) {
     return shots.map(s => ({ start: s.start, dur: s.end - s.start, lead: 0, speech: s.end - s.start }));
   let t = 0;
   return shots.map((s, i) => {
+    if (s._clipDur > 0) { const r = { start: t, dur: s._clipDur, lead: 0, speech: s._clipDur }; t += s._clipDur; return r; }   // no voice file: a clip plays whole
     const lead = i === 0 ? STYLE.lead : 0;
     const speech = s.voiceSec || estimateSpeech(s.narration);
     const gap = i === shots.length - 1 ? STYLE.outro : s.paragraph_end ? STYLE.paragraphGap : STYLE.sentenceGap;
@@ -35,12 +36,22 @@ function wrap(ctx, text, max) {
   if (cur) out.push(cur); return out;
 }
 
-/** Draw one frame. img: ImageBitmap/canvas (any size, cropped to 16:9 "cover"). */
+/** Where to read a clip of length L for time t of a shot lasting d: plays as is, a little slower, or back and forth. */
+export function clipTime(t, d, L) {
+  if (!(L > 0)) return 0;
+  const end = Math.max(0, L - 0.05);
+  if (d <= L) return Math.min(end, t);
+  const u = t * Math.max(L / d, 1 / 1.6);
+  const k = u % (2 * L);
+  return Math.min(end, k < L ? k : 2 * L - k);
+}
+
+/** Draw one frame. img: ImageBitmap/canvas/video (any size, cropped to 16:9 "cover"). */
 export function drawFrame(ctx, W, H, img, shot, t, dur, opts = {}) {
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
   if (img) {
     // cover-crop the source to 16:9 first
-    const ar = W / H, iw = img.width, ih = img.height;
+    const ar = W / H, iw = img.videoWidth || img.width, ih = img.videoHeight || img.height;
     let bw = iw, bh = iw / ar; if (bh > ih) { bh = ih; bw = ih * ar; }
     const bx = (iw - bw) / 2, by = (ih - bh) / 2;
     const p = Math.min(1, Math.max(0, t / dur)), e = ease(p);
@@ -51,6 +62,7 @@ export function drawFrame(ctx, W, H, img, shot, t, dur, opts = {}) {
       case "pan_right": z = 1 + STYLE.pan * 2; px = e; break;
       case "pan_up": z = 1 + STYLE.pan * 2; py = 1 - e; break;
       case "hold": z = 1 + .02 * p; break;
+      case "clip": z = 1; break;            // a video clip moves by itself
       case "shake": { z = 1.05; const f = t * STYLE.fps; jx = STYLE.shake * (Math.sin(f * 1.9) + .6 * Math.sin(f * 4.3)); jy = STYLE.shake * (Math.cos(f * 2.3) + .6 * Math.sin(f * 3.7)); break; }
       default: z = 1 + STYLE.zoom * e;
     }
@@ -97,10 +109,19 @@ export function trimBounds(buf, db = -45) {
   return { start: Math.max(0, a / sr - 0.03), end: Math.min(n / sr, b / sr + 0.06) };
 }
 
-/** The creator's voice file, padded to the video length, with optional music ducked under speech. */
-export async function mixVoiceFile(voice, total, music, speech = [], musicVolume = 0.1) {
+/** The creator's voice file (or none), padded to the video length, with optional music ducked under speech
+ *  and optional sound of the clips: clipAudio = [{buf, start, dur, gain}]. */
+export async function mixVoiceFile(voice, total, music, speech = [], musicVolume = 0.1, clipAudio = []) {
   const sr = 48000, ctx = new OfflineAudioContext(2, Math.ceil(total * sr), sr);
-  const v = ctx.createBufferSource(); v.buffer = voice; v.connect(ctx.destination); v.start(0);
+  if (voice) { const v = ctx.createBufferSource(); v.buffer = voice; v.connect(ctx.destination); v.start(0); }
+  for (const c of clipAudio) {
+    if (!c.buf || !(c.dur > 0)) continue;
+    const src = ctx.createBufferSource(); src.buffer = c.buf;
+    const g = ctx.createGain(), len = Math.min(c.dur, c.buf.duration);
+    g.gain.setValueAtTime(0, c.start); g.gain.linearRampToValueAtTime(c.gain, c.start + 0.05);
+    g.gain.setValueAtTime(c.gain, Math.max(c.start + 0.05, c.start + len - 0.12)); g.gain.linearRampToValueAtTime(0, c.start + len);
+    src.connect(g).connect(ctx.destination); src.start(c.start, 0, len);
+  }
   if (music) {
     const m = ctx.createBufferSource(); m.buffer = music; m.loop = true;
     const g = ctx.createGain(); g.gain.setValueAtTime(musicVolume, 0);
@@ -111,16 +132,30 @@ export async function mixVoiceFile(voice, total, music, speech = [], musicVolume
   return ctx.startRendering();
 }
 
+/** A hidden <video> for reading frames of a clip at exact times. */
+export async function clipReader(blob) {
+  const v = document.createElement("video");
+  v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(blob);
+  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("Không đọc được clip video.")); });
+  const seek = t => new Promise(res => {
+    if (Math.abs(v.currentTime - t) < 0.001 && v.readyState >= 2) return res();
+    const done = () => { v.removeEventListener("seeked", done); res(); };
+    v.addEventListener("seeked", done); v.currentTime = t;
+    setTimeout(done, 1500);                  // never hang on one frame
+  });
+  return { el: v, dur: v.duration, seek, close: () => { URL.revokeObjectURL(v.src); v.removeAttribute("src"); v.load(); } };
+}
+
 async function pickCodec(list, check) {
   for (const c of list) { const r = await check(c).catch(() => ({ supported: false })); if (r.supported) return c; }
   return null;
 }
 
 /**
- * Encode the whole video. images: {id: ImageBitmap}; audio: AudioBuffer|null.
+ * Encode the whole video. images: {id: ImageBitmap}; clips: {id: Blob} (video clips win over pictures); audio: AudioBuffer|null.
  * Returns {blob, audioCodec}.
  */
-export async function exportMp4({ shots, images, audio, W = 1920, H = 1080, subtitles = false, onProgress = () => {} }) {
+export async function exportMp4({ shots, images, clips = {}, audio, W = 1920, H = 1080, subtitles = false, onProgress = () => {} }) {
   if (!("VideoEncoder" in window)) throw new Error("Trình duyệt chưa hỗ trợ WebCodecs (cần Chrome 94+).");
   const fps = STYLE.fps, tl = timeline(shots);
   const vcodec = await pickCodec(["avc1.640028", "avc1.4d0028", "avc1.42002a"],
@@ -160,15 +195,20 @@ export async function exportMp4({ shots, images, audio, W = 1920, H = 1080, subt
   let f = 0;
   for (let i = 0; i < shots.length; i++) {
     const s = shots[i], a = Math.round(tl[i].start * fps), b = Math.round((tl[i].start + tl[i].dur) * fps);
+    let clip = null;
+    if (clips[s.id]) try { clip = await clipReader(clips[s.id]); } catch {}
+    const shot = clip ? { ...s, motion: "clip" } : s;
     for (let k = a; k < b; k++) {
-      if (err) throw err;
+      if (err) { clip?.close(); throw err; }
       const t = (k - a) / fps;
-      drawFrame(ctx, W, H, images[s.id], s, t, (b - a) / fps, { subtitles: subtitles && t >= tl[i].lead && t <= tl[i].lead + tl[i].speech });
+      if (clip) await clip.seek(clipTime(t, (b - a) / fps, clip.dur));
+      drawFrame(ctx, W, H, clip ? clip.el : images[s.id], shot, t, (b - a) / fps, { subtitles: subtitles && t >= tl[i].lead && t <= tl[i].lead + tl[i].speech });
       const vf = new VideoFrame(cv, { timestamp: Math.round(k * 1e6 / fps), duration: Math.round(1e6 / fps) });
       venc.encode(vf, { keyFrame: k % (fps * 2) === 0 }); vf.close(); f++;
       if (venc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 0));
-      if (k % 24 === 0) { onProgress(f / total); await new Promise(r => setTimeout(r, 0)); }
+      if (k % 24 === 0) { try { onProgress(f / total); } catch (e) { clip?.close(); throw e; } await new Promise(r => setTimeout(r, 0)); }
     }
+    clip?.close();
   }
   await venc.flush();
   if (err) throw err;

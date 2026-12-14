@@ -1,4 +1,4 @@
-// StickStory: drives Google Flow (labs.google/fx/tools/flow) like a person would:
+// Seven Video AI: drives Google Flow (labs.google/fx/tools/flow) like a person would:
 // types the prompt, optionally attaches the character picture, clicks Generate,
 // waits for the new pictures and hands them back to the studio.
 //
@@ -170,7 +170,11 @@
       input.files = dt.files;
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
+      const fresh = new Set(clickables());
       await sleep(2500);
+      // some Flow versions ask to crop / confirm an uploaded picture before it becomes an ingredient
+      const ok = findByText(/^\s*(crop and save|save|done|use|add|xong|lưu|dùng|thêm|cắt và lưu)\s*$/i, fresh, /cancel|huỷ|hủy|delete|xoá|xóa/i);
+      if (ok) { press(ok); await sleep(1500); }
       if (!input.isConnected) input = deepAll('input[type="file"]').find(i => !i.accept || /image/.test(i.accept)) || input;
     }
     return true;
@@ -206,40 +210,60 @@
     return c[0] || null;
   }
   const isOn = el => [el, el.closest("[aria-selected],[aria-checked],[aria-pressed]")].some(n => n && ["true"].includes(n.getAttribute("aria-selected") || n.getAttribute("aria-checked") || n.getAttribute("aria-pressed")));
-  async function choose(re, fresh, triggerRe) {
+  async function choose(re, fresh, triggerRe, comp) {
     let el = findByText(re, fresh);
     if (!el && triggerRe) {             // the value sits behind a dropdown inside the settings popup
       const trig = findByText(triggerRe, fresh);
       if (trig) { const f2 = new Set(clickables()); press(trig); await sleep(700); el = findByText(re, f2) || findByText(re, fresh); }
     }
+    // tabs such as Image / Video / Ingredients may sit in the composer itself, visible all the time
+    if (!el && comp) el = deepAll(CLICKABLE, comp).filter(visible).filter(e => re.test(txt(e))).sort((a, b) => txt(a).length - txt(b).length)[0] || null;
     if (!el) return false;
     if (!isOn(el)) { press(el); await sleep(600); }
     return true;
   }
   const escape = () => { for (const t of [document.activeElement, document.body]) t?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true, composed: true })); };
 
-  async function setup({ model = "Nano Banana", ratio = "16:9" } = {}) {
+  // what the studio can ask Flow's settings for; each "want" is tried in the popups the composer opens
+  const WORD = w => new RegExp("^\\s*(?:[a-z_]+\\s+)?(?:" + w + ")\\s*$", "i");   // "videocam Video" → Video (icon ligature first)
+  function wantsFor({ kind = "image", sub = "", model = "", ratio = "", length = 0, outputs = 0 }) {
+    const w = [];
+    if (kind === "video") w.push({ name: "Video", re: WORD("video|videos"), trig: /image|video|hình|ảnh|mode|chế độ/i, state: /\bveo\b|omni|video/i });
+    if (kind === "image") w.push({ name: "Image", re: WORD("image|images|hình ảnh|ảnh"), trig: /image|video|hình|ảnh|mode|chế độ/i, state: /banana|imagen|image/i });
+    if (sub === "ingredients") w.push({ name: "Ingredients", re: WORD("ingredients?|thành phần|nguyên liệu"), trig: /frames?|ingredients?|text|khung|thành phần|mode|chế độ/i });
+    if (sub === "frames") w.push({ name: "Frames", re: WORD("frames?|frames to video|khung hình"), trig: /frames?|ingredients?|text|mode|chế độ/i });
+    if (model) w.push({ name: model, re: new RegExp(reEsc(model.trim()).replace(/\s+/g, "\\s*"), "i"), trig: /imagen|banana|veo|omni|gemini|model|mô hình/i, state: true });
+    if (ratio) w.push({ name: "khung " + ratio, re: new RegExp("(^|\\D)" + reEsc(ratio).replace(":", "\\s*:\\s*") + "(\\D|$)"), trig: /\d+\s*:\s*\d+|tỷ lệ|tỉ lệ|aspect|khung|ratio|landscape|ngang/i, state: true });
+    if (length) w.push({ name: length + " giây", re: new RegExp("^\\s*" + length + "\\s*(s|sec|secs|seconds|giây)\\s*$", "i"), trig: /\d+\s*(s|sec|giây)\b|length|duration|độ dài|thời lượng/i });
+    if (outputs) w.push({ name: outputs + " kết quả", re: new RegExp("^\\s*(x\\s*" + outputs + "|" + outputs + "\\s*(x|outputs?|kết quả)?)\\s*$", "i"), trig: /x\s*\d|outputs?|kết quả|số lượng|count/i });
+    return w;
+  }
+
+  async function setup(opts = {}) {
     const box = await promptBox();
     if (!box) throw new Error("Không thấy ô nhập prompt trên Flow.");
-    const modelRe = new RegExp(reEsc(model.trim()).replace(/\s+/g, "\\s*"), "i");
-    const ratioRe = new RegExp("(^|\\D)" + reEsc(ratio).replace(":", "\\s*:\\s*") + "(\\D|$)");
+    const { model = "Nano Banana", ratio = "16:9" } = opts;
+    const wants = wantsFor({ ...opts, model, ratio });
     const comp = composer(box), state = () => txt(comp);
-    let okM = modelRe.test(state()), okR = ratioRe.test(state());
-    if (okM && okR) return { model: true, ratio: true, already: true };
+    const done = new Map(wants.map(w => [w, w.state === true ? w.re.test(state()) : false]));
+    if ([...done.values()].every(Boolean)) return { ok: [], missing: [], already: true };
     // buttons in the composer that open the generation settings (⚙, or a chip showing the model / frame)
     const openers = deepAll("button,[role=button],[aria-haspopup]", comp).filter(visible).filter(b => !b.contains(box) && !box.contains(b))
-      .filter(b => /setting|cài đặt|tune|tuỳ chọn|tùy chọn|option|cấu hình|banana|imagen|veo|gemini|model|mô hình|\d+\s*:\s*\d+|tỷ lệ|tỉ lệ|aspect/i.test(txt(b) + " " + (b.querySelector("i,mat-icon,.material-icons,.material-symbols-outlined")?.textContent || "")));
-    openers.sort((a, b) => /banana|imagen|model|mô hình|\d+:\d+/i.test(txt(b)) - /banana|imagen|model|mô hình|\d+:\d+/i.test(txt(a)));
-    for (const op of openers.slice(0, 3)) {
+      .filter(b => /setting|cài đặt|tune|tuỳ chọn|tùy chọn|option|cấu hình|banana|imagen|veo|omni|gemini|model|mô hình|video|image|ingredient|frame|\d+\s*:\s*\d+|tỷ lệ|tỉ lệ|aspect|x\s*\d/i.test(txt(b) + " " + (b.querySelector("i,mat-icon,.material-icons,.material-symbols-outlined")?.textContent || "")));
+    openers.sort((a, b) => /banana|imagen|veo|omni|model|mô hình|\d+:\d+/i.test(txt(b)) - /banana|imagen|veo|omni|model|mô hình|\d+:\d+/i.test(txt(a)));
+    // tabs right in the composer first (Image/Video, Frames/Ingredients), then the popups
+    for (const w of wants) if (!done.get(w) && w.state !== true) done.set(w, await choose(w.re, new Set(), null, comp));
+    for (const op of openers.slice(0, 4)) {
+      if ([...done.values()].every(Boolean)) break;
       const fresh = new Set(clickables());
       press(op); await sleep(800);
-      if (!okM) okM = await choose(modelRe, fresh, /imagen|banana|veo|gemini|model|mô hình/i);
-      if (!okR) okR = await choose(ratioRe, fresh, /\d+\s*:\s*\d+|tỷ lệ|tỉ lệ|aspect|khung|ratio|landscape|ngang/i);
+      for (const w of wants) if (!done.get(w)) done.set(w, await choose(w.re, fresh, w.trig));
       escape(); await sleep(400);
-      if (okM && okR) break;
     }
     box.focus();
-    return { model: okM || modelRe.test(state()), ratio: okR || ratioRe.test(state()) };
+    for (const w of wants) if (!done.get(w) && w.state === true && w.re.test(state())) done.set(w, true);
+    const missing = wants.filter(w => !done.get(w)).map(w => w.name);
+    return { missing, model: !missing.includes(model), ratio: !missing.includes("khung " + ratio) };
   }
 
   async function newProject() {
@@ -281,6 +305,52 @@
     return { images, attached };
   }
 
+  // ---------------------------------------------------------- one video clip (Ingredients to Video)
+  const srcOf = v => v.currentSrc || v.src || v.querySelector("source")?.src || "";
+  const videos = () => deepAll("video").filter(v => srcOf(v) && !srcOf(v).startsWith("chrome-extension:"));
+  const FAILED = /(generation failed|failed to generate|couldn.t generate|could not generate|something went wrong|violat|policy|không thể tạo|tạo không thành công|không thành công|thất bại|vi phạm|hết lượt|out of credits|not enough credits|insufficient credits)/gi;
+  const failCount = () => (document.body.innerText.match(FAILED) || []).length;
+
+  async function toVideoData(v) {
+    const src = srcOf(v);
+    const read = b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); });
+    for (const opt of [{ credentials: "include" }, {}]) {
+      try { const r = await fetch(src, opt); if (r.ok) { const b = await r.blob(); if (b.size > 10000) return { data: await read(b), url: src, type: b.type }; } } catch {}
+    }
+    return { url: src };   // the studio downloads it (extension has the host permission)
+  }
+
+  async function generateVideo({ prompt, refs = [], timeoutMs = 600000 }) {
+    const box = await promptBox();
+    if (!box) throw new Error("Không tìm thấy ô nhập prompt trên Flow. Mở một project Flow rồi chạy lại.");
+    const before = new Set(videos().map(srcOf));
+    const beforeImgs = new Set(bigImages().map(i => i.currentSrc || i.src));
+    let attached = false;
+    if (refs.length) attached = await attach(refs);
+    if (!(await realType(box, prompt))) setText(box, prompt);
+    await sleep(500);
+    const typed = boxText(box);
+    if (!typed) throw new Error("Không điền được prompt vào ô nhập của Flow.");
+    const fail0 = failCount();
+    if (!(await submit(box, typed, beforeImgs)))
+      throw new Error("Đã điền prompt nhưng Flow không bắt đầu tạo clip. Kiểm tra thanh “đang gỡ lỗi” của Chrome có bị bấm Huỷ không, rồi chạy lại.");
+
+    const t0 = Date.now();
+    let found = [], stableSince = 0;
+    while (Date.now() - t0 < timeoutMs) {
+      await sleep(2500);
+      const now = videos().filter(v => !before.has(srcOf(v)));
+      if (now.length && now.length === found.length && busy() === 0) {
+        if (!stableSince) stableSince = Date.now();
+        if (Date.now() - stableSince > 4000) break;
+      } else { stableSince = 0; found = now; }
+      if (!found.length && failCount() > fail0 && Date.now() - t0 > 8000)
+        throw new Error("Flow báo không tạo được clip (lỗi chính sách nội dung, hết credit hoặc lỗi máy chủ). Xem thông báo trên tab Flow.");
+    }
+    if (!found.length) throw new Error("Flow chưa trả clip sau " + Math.round(timeoutMs / 1000) + " giây (hết credit, lỗi chính sách, hoặc trang đã đổi giao diện).");
+    return { video: await toVideoData(found[0]), count: found.length, attached };
+  }
+
   // ---------------------------------------------------------- messages from the studio
   const onMsg = (msg, _sender, reply) => {
     if (!msg || !String(msg.type).startsWith("flow-")) return;
@@ -291,6 +361,7 @@
         if (msg.type === "flow-setup") return reply({ ok: true, ...(await setup(msg)) });
         if (msg.type === "flow-newproject") return reply({ ok: true, ...(await newProject()) });
         if (msg.type === "flow-generate") return reply({ ok: true, ...(await generate(msg)) });
+        if (msg.type === "flow-video") return reply({ ok: true, ...(await generateVideo(msg)) });
         reply({ ok: false, error: "unknown message" });
       } catch (e) { reply({ ok: false, error: e.message || String(e) }); }
     })();
@@ -298,7 +369,7 @@
   };
   chrome.runtime.onMessage.addListener(onMsg);
 
-  // ---------------------------------------------------------- small "StickStory" tab on the right edge of Flow
+  // ---------------------------------------------------------- small "Seven Video" tab on the right edge of Flow
   if (window.top === window && /flow/i.test(location.href + " " + document.title)) {
     document.getElementById("stickstory-launcher")?.remove();
     const host = document.createElement("div"); host.id = "stickstory-launcher";
@@ -307,7 +378,7 @@
       button{all:unset;position:fixed;right:0;top:42%;z-index:2147483646;writing-mode:vertical-rl;transform:rotate(180deg);
         background:linear-gradient(180deg,#0a7a6c,#12a58a 50%,#4fd1b0);color:#fff;font:700 13px system-ui;padding:12px 7px;border:0;
         border-radius:0 12px 12px 0;cursor:pointer;box-shadow:0 4px 14px rgba(10,111,99,.4);opacity:.9}
-      button:hover{opacity:1}</style><button title="Mở StickStory ở cạnh phải">▶ StickStory</button>`;
+      button:hover{opacity:1}</style><button title="Mở Seven Video AI ở cạnh phải">▶ Seven Video</button>`;
     root.querySelector("button").onclick = () => chrome.runtime.sendMessage({ type: "ss-open-panel" }).catch(() => {});
     (document.body || document.documentElement).appendChild(host);
   }

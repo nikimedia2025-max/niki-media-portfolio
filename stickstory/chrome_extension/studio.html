@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StickStory Studio</title>
+<title>Seven Video AI</title>
 <link rel="stylesheet" href="studio.css">
 </head>
 <body>
 <header class="top"><div class="wrap head">
-  <h1>StickStory Studio</h1>
-  <p>Kịch bản + file giọng đọc của anh → chia cảnh → Google Flow vẽ hình → video khớp giọng, có hiệu ứng.</p>
+  <h1><span class="logo" aria-hidden="true">7</span> Seven Video AI</h1>
+  <p>Kịch bản (+ giọng đọc nếu có) → chia cảnh → Google Flow làm clip từng cảnh → video hoàn chỉnh.</p>
   <div class="tools">
     <span class="zoom" role="group" aria-label="Thu phóng"><button id="zoomOut" title="Thu nhỏ">A−</button><span id="zoomVal">100%</span><button id="zoomIn" title="Phóng to">A+</button></span>
-    <button id="toTab" title="Mở StickStory trong tab riêng, rộng hơn">⤢ Mở rộng</button>
-    <button id="toPanel" title="Đưa StickStory vào cạnh phải của tab Google Flow" hidden>⇥ Mở cạnh Flow</button>
+    <button id="toTab" title="Mở Seven Video AI trong tab riêng, rộng hơn">⤢ Mở rộng</button>
+    <button id="toPanel" title="Đưa Seven Video AI vào cạnh phải của tab Google Flow" hidden>⇥ Mở cạnh Flow</button>
     <button id="openSettings">Cài đặt</button>
   </div>
 </div></header>
@@ -26,7 +26,30 @@
       <label>Anthropic API key (tuỳ chọn)<input type="password" name="anthropicKey" autocomplete="off" placeholder="sk-ant-…"></label>
       <p class="small">Có key: Claude chia cảnh, viết mô tả hình tiếng Anh cho Flow, chọn nhãn chữ và hiệu ứng. Không có key: mỗi câu một cảnh, mô tả hình lấy chính câu đó.</p>
     </fieldset>
-    <fieldset><legend>Vẽ hình</legend>
+    <fieldset><legend>Làm clip video (Google Flow)</legend>
+      <label>Mỗi cảnh<select name="sceneMode">
+        <option value="video">Clip video: Ingredients to Video, kèm ảnh nhân vật</option>
+        <option value="image">Hình tĩnh + hiệu ứng máy quay (như bản cũ)</option></select></label>
+      <div class="row">
+        <label>Mô hình video trên Flow<input type="text" name="flowVideoModel" value="Veo 3.1 Lite" placeholder="Veo 3.1 Lite"></label>
+        <label>Độ dài clip<select name="clipLen"><option value="4">4 giây</option><option value="6">6 giây</option><option value="8" selected>8 giây</option><option value="10">10 giây</option></select></label>
+      </div>
+      <div class="row">
+        <label>Tiếng động của clip<select name="clipSound">
+          <option value="auto">Tự động: nhỏ dưới giọng đọc, rõ khi không có giọng</option>
+          <option value="0">Tắt</option><option value="0.25">Nhỏ</option><option value="1">To</option></select></label>
+        <label>Lời trong clip<select name="clipSpeech">
+          <option value="none">Không lời (chỉ tiếng động)</option>
+          <option value="narrator">Flow đọc lời cảnh (khi không có file giọng)</option></select></label>
+      </div>
+      <div class="row">
+        <label>Credit mỗi clip (để ước tính)<input type="number" name="clipCredits" value="10" min="0" max="500"></label>
+        <label>Chờ mỗi clip tối đa (giây)<input type="number" name="flowVideoTimeout" value="600" min="120" max="1800"></label>
+      </div>
+      <p class="small">Veo 3.1 Lite: khoảng 10 credit/clip, Ingredients chỉ có 8 giây. Muốn dùng mô hình khác (vd. Omni Flash) thì gõ đúng tên như trên Flow.
+        Flow nhận tối đa 3 ảnh nhân vật mỗi cảnh.</p>
+    </fieldset>
+    <fieldset><legend>Vẽ hình (cảnh hình tĩnh)</legend>
       <label>Nguồn<select name="imageProvider">
         <option value="flow">Google Flow (tự động trên tab Flow, tài khoản Google của anh)</option>
         <option value="gemini">Gemini API (cần key)</option></select></label>
@@ -35,6 +58,7 @@
         <label>Khung hình<select name="flowRatio"><option>16:9</option><option>9:16</option><option>1:1</option></select></label>
       </div>
       <label class="check"><input type="checkbox" name="flowAttach" checked> Gửi kèm ảnh nhân vật cho Flow ở cảnh có nhân vật</label>
+      <label>Phong cách hình (tiếng Anh, để trống = người que vẽ tay)<textarea name="artStyle" rows="2" style="min-height:52px" placeholder="vd: Pixar-style 3D animation, soft lighting…"></textarea></label>
       <div class="row">
         <label>Chờ Flow tối đa (giây)<input type="number" name="flowTimeout" value="240" min="60" max="900"></label>
       </div>
@@ -59,7 +83,7 @@
   <div>
     <section class="panel">
       <h2>1. Kịch bản + giọng đọc</h2>
-      <span class="flabel">File giọng đọc</span>
+      <span class="flabel">File giọng đọc <span class="opt">tuỳ chọn</span></span>
       <input type="file" id="voiceFile" accept="audio/*,video/*,.m4a,.aac,.amr,.3gp,.3ga,.wma,.flac,.ogg,.opus,.oga,.caf,.aif,.aiff,.mkv,.mov,.webm" hidden>
       <label for="voiceFile" class="addfile" id="voiceAdd">＋ Thêm file giọng đọc <span class="small">mp3, m4a, wav, ghi âm, video…</span></label>
       <div class="fchip" id="voiceChip" hidden>
@@ -67,10 +91,11 @@
         <label for="voiceFile" class="mini">Đổi</label><button class="mini x" id="voiceDel" title="Xoá file giọng" aria-label="Xoá file giọng">✕</button>
       </div>
       <audio id="voicePlayer" controls hidden></audio>
-      <label for="text">Kịch bản (đúng lời trong file giọng; mỗi đoạn ý cách nhau một dòng trống)</label>
+      <p class="small hint" id="voiceHint"></p>
+      <label for="text">Kịch bản (có giọng thì đúng lời trong file giọng; mỗi đoạn ý cách nhau một dòng trống)</label>
       <textarea id="text"></textarea>
       <div class="row">
-        <button class="main" id="plan">Chia cảnh + canh theo giọng</button>
+        <button class="main" id="plan">Chia cảnh</button>
         <button id="realign">Canh lại giọng</button>
         <label class="filebtn">Nhập storyboard<input type="file" id="importSb" accept=".json,.zip" hidden></label>
       </div>
@@ -86,8 +111,11 @@
 
     <section class="panel">
       <h2>3. Google Flow</h2>
-      <p class="small">Anh tự mở Google Flow trong Chrome (đã đăng nhập). Extension tự kết nối; khi bấm <b>Tạo hình + dựng video</b>,
-        nó tự chọn <b>Nano Banana</b> khung <b>16:9</b> (đổi trong Cài đặt), điền prompt, bấm Tạo và lấy hình lần lượt từng cảnh.</p>
+      <div class="seg" role="group" aria-label="Mỗi cảnh là">
+        <button id="modeVideo" aria-pressed="true">🎬 Clip video</button><button id="modeImage" aria-pressed="false">🖼 Hình tĩnh</button>
+      </div>
+      <p class="small" id="modeHint"></p>
+      <p class="small">Mở Google Flow (flow.google.com) trong Chrome, đã đăng nhập. Extension tự kết nối, tự chọn chế độ, điền prompt, bấm Tạo và lấy kết quả lần lượt từng cảnh.</p>
       <p id="flowState" class="flowstate off">○ Chưa kết nối Google Flow.</p>
     </section>
   </div>
@@ -96,16 +124,16 @@
     <section class="panel">
       <div class="screen"><canvas id="view" width="1280" height="720"></canvas><video id="player" controls hidden></video></div>
       <div class="row">
-        <button class="main big" id="runAll">▶ Tạo hình + dựng video</button>
+        <button class="main big" id="runAll">▶ Tạo clip + dựng video</button>
       </div>
       <div class="row">
-        <button id="previewBtn">Xem thử khớp giọng</button><button id="doImages">Chỉ tạo hình</button><button id="doRender">Chỉ dựng video</button><button id="stop">■ Dừng</button>
+        <button id="previewBtn">Xem thử</button><button id="doImages">Chỉ tạo clip/hình</button><button id="doRender">Chỉ dựng video</button><button id="stop">■ Dừng</button>
       </div>
       <div class="delay">
-        <label for="delayRange">Nghỉ giữa 2 lần tạo hình</label>
+        <label for="delayRange">Nghỉ giữa 2 lần tạo trên Flow</label>
         <div class="delayrow"><input type="range" id="delayRange" min="0" max="60" step="1" value="4" aria-describedby="delayHint">
           <span class="delayval"><input type="number" id="delayNum" min="0" max="600" step="1" value="4" aria-label="Số giây nghỉ"> giây</span></div>
-        <p class="small" id="delayHint">Đổi được cả khi đang chạy. Nghỉ lâu hơn giúp Flow đỡ báo lỗi khi tạo nhiều hình liên tiếp.</p>
+        <p class="small" id="delayHint">Đổi được cả khi đang chạy. Nghỉ lâu hơn giúp Flow đỡ báo lỗi khi tạo nhiều clip/hình liên tiếp.</p>
       </div>
       <div class="row">
         <label>Độ phân giải<select id="res"><option value="1920x1080">1080p</option><option value="1280x720">720p</option></select></label>
@@ -119,14 +147,14 @@
       </div>
       <div class="bar"><i id="prog"></i></div>
       <p id="status" role="status"></p>
-      <div class="row" id="outRow" hidden><button id="saveMp4">Tải video MP4</button><button id="saveSrt">Tải phụ đề SRT</button><button id="saveZip">Tải toàn bộ hình (.zip)</button></div>
+      <div class="row" id="outRow" hidden><button id="saveMp4">Tải video MP4</button><button id="saveSrt">Tải phụ đề SRT</button><button id="saveZip">Tải clip + hình (.zip)</button></div>
     </section>
   </div>
 </main>
 
 <section class="wrap shots">
   <div class="row spread"><h2 id="sbTitle">Storyboard</h2><span class="small" id="sbInfo"></span></div>
-  <div class="cards" id="cards"><div class="empty">Chưa có cảnh. Chọn file giọng, dán kịch bản rồi bấm “Chia cảnh + canh theo giọng”.</div></div>
+  <div class="cards" id="cards"><div class="empty">Chưa có cảnh. Dán kịch bản (thêm file giọng nếu muốn khớp giọng) rồi bấm “Chia cảnh”.</div></div>
 </section>
 
 <script src="lib/mp4-muxer.js"></script>

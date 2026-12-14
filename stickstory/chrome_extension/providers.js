@@ -47,9 +47,9 @@ async function claude(s, { onText, ...body }) {
 const schemaFor = names => ({ type: "object", additionalProperties: false, required: ["title", "shots"], properties: {
   title: { type: "string" },
   shots: { type: "array", items: { type: "object", additionalProperties: false,
-    required: ["narration", "type", "image_prompt", "characters", "pose", "label", "motion", "paragraph_end"],
+    required: ["narration", "type", "image_prompt", "video_prompt", "characters", "pose", "label", "motion", "paragraph_end"],
     properties: { narration: { type: "string" }, type: { type: "string", enum: ["scene", "narrator", "diagram", "space"] },
-      image_prompt: { type: "string" },
+      image_prompt: { type: "string" }, video_prompt: { type: "string" },
       characters: { type: "array", items: names.length ? { type: "string", enum: names } : { type: "string" } },
       pose: { type: "string", enum: POSES },
       label: { type: "string" }, motion: { type: "string", enum: MOTIONS }, paragraph_end: { type: "boolean" } } } } } });
@@ -70,8 +70,8 @@ export async function planStoryboard(s, { script, cast = [], onPart }) {
     onPart?.(k, parts.length);
     const prev = shots.slice(-3).map(x => `- [${x.type}] ${x.image_prompt}`).join("\n");
     const raw = await claude(s, {
-      system: `You are the storyboard artist and editor of a stickman explainer channel.\n${STORY_RULES}\nArt style: ${ART_STYLE}\n${castText}\nDescribe the pose/expression of the main character in the shot via 'pose' and the prompt.\n
-For each shot: narration = the words spoken (one sentence or half of a long one, ~3.5 s of speech); image_prompt = English, one concrete drawable moment (subject, action, expression, setting, props, framing), no abstract words; label = short UPPERCASE Vietnamese tag (max 5 words) for a number/date/name said in this shot, else "" (about 1 shot in 6); motion: push_in default, pull_out reveals/endings, pans for landscapes/travel/time, hold for diagrams, shake for panic/impact; paragraph_end = true on the last shot of each paragraph; every 4-8 scene shots cut to ${main ? main.name : "the host"} alone on white (type narrator) reacting or asking. Open with the strongest hook image.`,
+      system: `You are the storyboard artist and editor of a stickman explainer channel.\n${STORY_RULES}\nArt style: ${s.artStyle || ART_STYLE}\n${castText}\nDescribe the pose/expression of the main character in the shot via 'pose' and the prompt.\n
+For each shot: narration = the words spoken (one sentence or half of a long one, ~3.5 s of speech); image_prompt = English, one concrete drawable moment (subject, action, expression, setting, props, framing), no abstract words; video_prompt = English, 1-2 sentences on what MOVES during a short clip of that moment (character actions and gestures, environment motion, camera move), no spoken words; label = short UPPERCASE Vietnamese tag (max 5 words) for a number/date/name said in this shot, else "" (about 1 shot in 6); motion: push_in default, pull_out reveals/endings, pans for landscapes/travel/time, hold for diagrams, shake for panic/impact; paragraph_end = true on the last shot of each paragraph; every 4-8 scene shots cut to ${main ? main.name : "the host"} alone on white (type narrator) reacting or asking. Open with the strongest hook image.`,
       messages: [{ role: "user", content: `${prev ? "Previous shots:\n" + prev + "\n\n" : ""}Use the narration EXACTLY as written, every word in order; only split it into shots.\n\nNARRATION:\n${parts[k].join("\n\n")}` }],
       output_config: { format: { type: "json_schema", schema: schemaFor([...new Set(named.map(c => c.name))]) } },
     });
@@ -105,6 +105,7 @@ export async function transcribeWords(s, file) {
 // ------------------------------------------------------------------ pictures
 const ratioHint = r => ({ "16:9": "16:9 landscape.", "9:16": "9:16 vertical portrait frame.", "1:1": "1:1 square frame." }[r || "16:9"] || "");
 /** cast = the characters in this shot: [{name, desc, ref, main}]; pictures are attached in the same order. */
+const s_art = shot => shot._art || ART_STYLE;
 export function imagePrompt(shot, cast = []) {
   let who = "";
   if (cast.length === 1) {
@@ -116,7 +117,7 @@ export function imagePrompt(shot, cast = []) {
       + cast.map(c => `${c.name}${c.ref ? ` (reference image ${++k})` : ""}${c.desc ? ` - ${c.desc}` : ""}`).join("; ")
       + `. Keep them clearly different from each other.${cast.find(c => c.main) ? ` ${cast.find(c => c.main).name} is ${shot.pose}.` : ""}`;
   }
-  return [ART_STYLE, TYPE_HINT[shot.type] || "", "Picture: " + shot.image_prompt, who, ratioHint(shot._ratio)].filter(Boolean).join(" ");
+  return [s_art(shot), TYPE_HINT[shot.type] || "", "Picture: " + shot.image_prompt, who, ratioHint(shot._ratio)].filter(Boolean).join(" ");
 }
 
 const dataUrlToBlob = async u => (await fetch(u)).blob();
@@ -152,7 +153,7 @@ async function connect(tab) {
 }
 export async function flowSend(msg) {
   const tab = await findFlowTab();
-  if (!tab) throw new Error("Chưa thấy tab Google Flow. Bấm “Mở Google Flow”, đăng nhập và mở một project ở chế độ tạo hình ảnh.");
+  if (!tab) throw new Error("Chưa thấy tab Google Flow. Mở Google Flow (flow.google.com), đăng nhập và mở một project.");
   if (tab.status === "loading") await new Promise(r => setTimeout(r, 1500));
   await connect(tab);
   const res = await chrome.tabs.sendMessage(tab.id, msg, { frameId: 0 });
@@ -161,7 +162,7 @@ export async function flowSend(msg) {
 }
 
 export async function generateImage(s, shot, cast = []) {
-  const prompt = imagePrompt({ ...shot, _ratio: s.flowRatio }, cast);
+  const prompt = imagePrompt({ ...shot, _ratio: s.flowRatio, _art: s.artStyle }, cast);
   const refs = cast.map(c => c.ref).filter(Boolean);
   if (s.imageProvider === "gemini") {
     if (!s.geminiKey) throw new Error("Chưa có Gemini API key.");
@@ -183,5 +184,37 @@ export async function generateImage(s, shot, cast = []) {
   if (first.data) return dataUrlToBlob(first.data);
   const r = await fetch(first.url);
   if (!r.ok) throw new Error(`Không tải được hình từ Flow (${r.status}).`);
+  return r.blob();
+}
+
+// ------------------------------------------------------------------ video clips (Google Flow: Ingredients to Video)
+const CAMERA = { push_in: "slow camera push-in", pull_out: "slow camera pull-back revealing more of the scene", pan_left: "slow camera pan to the left",
+  pan_right: "slow camera pan to the right", pan_up: "slow camera tilt up", hold: "static camera", shake: "shaky handheld camera" };
+/** Prompt for one clip. cast = the characters in this shot; their pictures go in as ingredients, in the same order. */
+export function videoPrompt(shot, cast = [], s = {}) {
+  let who = "";
+  if (cast.length) {
+    let k = 0;
+    who = (cast.length === 1 ? "Character: " : "Characters: ") + cast.map(c => `${c.name}${c.ref ? ` (ingredient image ${++k})` : ""}${c.desc ? `, ${c.desc}` : ""}`).join("; ")
+      + ". Each character looks exactly like their ingredient image in every frame: same head, hair, face style, colours, outfit and proportions." + (cast.length > 1 ? " Keep them clearly different from each other." : "");
+  }
+  const speech = s.clipSpeech === "narrator" && shot.narration
+    ? `Audio: a calm narrator voice-over says in ${s.speechLang || "Vietnamese"}: "${shot.narration}". No other dialogue.`
+    : "Audio: ambient sound effects only, no dialogue, no voice-over, no music.";
+  return [s.artStyle || ART_STYLE, TYPE_HINT[shot.type] || "", "Scene: " + (shot.image_prompt || shot.narration),
+    shot.video_prompt ? "Action: " + shot.video_prompt : "", who, "Camera: " + (CAMERA[shot.motion] || CAMERA.push_in) + ".",
+    speech, "No on-screen text, no captions, no subtitles, no watermark.", ratioHint(s.flowRatio)].filter(Boolean).join(" ");
+}
+
+/** One clip from the open Flow tab. Returns a video Blob. */
+export async function generateClip(s, shot, cast = []) {
+  const prompt = videoPrompt(shot, cast, s);
+  const refs = cast.map(c => c.ref).filter(Boolean).slice(0, 3);       // Flow takes up to 3 ingredients
+  const res = await flowSend({ type: "flow-video", prompt, refs: s.flowAttach === false ? [] : refs, timeoutMs: (s.flowVideoTimeout || 600) * 1000 });
+  if (!res?.ok) throw new Error(res?.error || "Flow không trả lời.");
+  const v = res.video;
+  if (v.data) return dataUrlToBlob(v.data);
+  const r = await fetch(v.url, { credentials: "include" });
+  if (!r.ok) throw new Error(`Không tải được clip từ Flow (${r.status}).`);
   return r.blob();
 }
