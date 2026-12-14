@@ -11,3 +11,6 @@ Ngôn ngữ video: en. Đọc trước khi làm việc: `channel/pipeline.md` (q
 <!-- TEMPLATE:CUOI -->
 
 ## Ghi thêm của chủ kênh
+
+- Giọng: `tools/tts_kokoro.py` (Kokoro, am_michael). Mô hình ở `tools/kokoro/` không nằm trong git; thiếu thì tải lại `kokoro-v1.0.onnx` và `voices-v1.0.bin` từ github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0.
+- Bước `voice` đo mốc chữ bằng faster-whisper, mô hình tải từ huggingface.co lần đầu. Phiên đám mây chặn trang này thì phải mở mạng hoặc chạy trên máy chủ kênh; đừng lách bằng cách rải mốc chữ khi làm tập thật.

@@ -1,0 +1,29 @@
+{
+ "id": "E00",
+ "title": "Test",
+ "format": "Long",
+ "music": "",
+ "beats": [
+  {
+   "id": "p1b01",
+   "pack": "p1",
+   "hold": 0.3,
+   "say": "In 1947, something fell from the sky near Roswell, New Mexico.",
+   "visual": "người que nông dân nhìn lên, vật thể rơi vạch nét đỏ, nhãn \"1947\" và \"Roswell\""
+  },
+  {
+   "id": "p1b02",
+   "pack": "p1",
+   "hold": 0.3,
+   "say": "The army called it a weather balloon.",
+   "visual": "người que quân đội đứng cạnh bảng note \"WEATHER BALLOON\", nhún vai"
+  },
+  {
+   "id": "p1b03",
+   "pack": "p1",
+   "hold": 0.5,
+   "say": "But theorists claim the truth was buried that very night.",
+   "visual": "người que đội mũ giấy bạc giơ tay chỉ, hồ sơ mật \"TOP SECRET\" hiện ở từ \"truth\""
+  }
+ ]
+}
