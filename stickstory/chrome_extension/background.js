@@ -9,3 +9,10 @@ chrome.action.onClicked.addListener(async () => {
     await chrome.tabs.create({ url });
   }
 });
+
+// Timer for the Flow helper while its tab is hidden (hidden tabs get throttled timers).
+chrome.runtime.onMessage.addListener((msg, _s, reply) => {
+  if (msg?.type !== "ss-sleep") return;
+  setTimeout(() => reply(true), Math.min(+msg.ms || 0, 60000));
+  return true;
+});

@@ -87,22 +87,23 @@ $("text").oninput = () => { P.text = $("text").value; save(); };
 async function resetImages() { for (const sh of P.shots) sh.hasImage = false; bitmaps.clear(); lastVideo = null; $("outRow").hidden = true;
   const keep = await voiceFile(); await clearBlobs("img:"); if (keep) await putBlob("voicefile", keep); }
 
+async function planCore() {
+  const text = $("text").value.trim(); if (!text) throw new Error("Hãy dán kịch bản.");
+  if (!(await voiceFile())) throw new Error("Hãy chọn file giọng đọc trước.");
+  const s = await settings();
+  let shots, title = "";
+  if (s.anthropicKey) {
+    const sb = await planStoryboard(s, { script: text, host: host(), onPart: (k, n) => status(`Claude đang chia cảnh (phần ${k + 1}/${n})…`, .1 + .6 * k / n) });
+    shots = sb.shots; title = sb.title;
+  } else { shots = splitSentences(text); status("Chưa có Anthropic key: chia mỗi câu một cảnh."); }
+  await resetImages();
+  P.title = title; P.shots = shots; P.text = text;
+  await align();
+}
 $("plan").onclick = async () => {
   if (working) return;
-  const text = $("text").value.trim(); if (!text) return fail(new Error("Hãy dán kịch bản."));
-  if (!(await voiceFile())) return fail(new Error("Hãy chọn file giọng đọc trước."));
   lock(true); stopFlag = false;
-  try {
-    const s = await settings();
-    let shots, title = "";
-    if (s.anthropicKey) {
-      const sb = await planStoryboard(s, { script: text, host: host(), onPart: (k, n) => status(`Claude đang chia cảnh (phần ${k + 1}/${n})…`, .1 + .6 * k / n) });
-      shots = sb.shots; title = sb.title;
-    } else { shots = splitSentences(text); status("Chưa có Anthropic key: chia mỗi câu một cảnh."); }
-    await resetImages();
-    P.title = title; P.shots = shots; P.text = text;
-    await align();
-  } catch (e) { fail(e); }
+  try { await planCore(); } catch (e) { fail(e); }
   lock(false);
 };
 $("realign").onclick = async () => { if (working || !P.shots.length) return; lock(true); try { P.words = null; await align(); } catch (e) { fail(e); } lock(false); };
@@ -210,43 +211,26 @@ $("previewBtn").onclick = async () => {
 };
 
 // ------------------------------------------------------------------ pictures
-const FLOW_HOME = "https://labs.google/fx/tools/flow";
-const waitLoaded = id => new Promise(res => { const t0 = Date.now();
-  const tick = async () => { const t = await chrome.tabs.get(id).catch(() => null);
-    if (!t || (t.status === "complete" && Date.now() - t0 > 1500) || Date.now() - t0 > 30000) return res(t); setTimeout(tick, 500); }; tick(); });
-
-/** Flow in its own window (a background tab is slowed down by Chrome), opened and set up without any clicks from the user. */
 let flowSetAt = 0;
+/** Uses the Flow tab the user opened: connects, opens a project if Flow is on its home page, picks model + frame. */
 async function prepareFlow(s) {
-  let t = await findFlowTab();
-  if (t && Date.now() - flowSetAt < 10 * 60000 && (await flowSend({ type: "flow-ping" }).catch(() => ({}))).ready) return;
-  const me = await chrome.tabs.getCurrent();
-  if (!t) {
-    status("Đang mở Google Flow…");
-    const w = await chrome.windows.create({ url: FLOW_HOME, focused: false, width: 1280, height: 900 });
-    await waitLoaded(w.tabs[0].id); await sleep(2500);
-    t = await findFlowTab();
-    if (!t) throw new Error("Đã mở Google Flow nhưng chưa vào được (có thể cần đăng nhập). Đăng nhập Google Flow trong cửa sổ vừa mở rồi bấm lại.");
-  } else if (me && t.windowId === me.windowId) {
-    await chrome.windows.create({ tabId: t.id, focused: false, width: 1280, height: 900 });   // keep Flow visible while the studio works
-    await chrome.tabs.update(me.id, { active: true });
-  }
-  if (!(await ensureFlowAccess(t))) throw new Error(`Cần cho phép extension truy cập ${new URL(t.url).host} để điều khiển Flow.`);
+  const t = await findFlowTab();
+  if (!t) throw new Error("Chưa thấy Google Flow. Mở Google Flow trong Chrome (đã đăng nhập) rồi bấm lại.");
+  if (Date.now() - flowSetAt < 10 * 60000 && (await flowSend({ type: "flow-ping" }).catch(() => ({}))).ready) return;
+  if (!(await ensureFlowAccess(t))) throw new Error(`Extension chưa được phép truy cập ${new URL(t.url).host}.`);
   let r = await flowSend({ type: "flow-ping" });
-  if (r.signedOut) throw new Error("Google Flow đang yêu cầu đăng nhập. Đăng nhập trong cửa sổ Flow rồi bấm lại.");
+  if (r.signedOut) throw new Error("Google Flow đang yêu cầu đăng nhập. Đăng nhập trong tab Flow rồi bấm lại.");
   if (!r.ready) {
-    status("Đang tạo project mới trên Flow…");
+    status("Đang mở project trên Flow…");
     r = await flowSend({ type: "flow-newproject" });
-    if (!r.ready) throw new Error("Không tự mở được project trên Flow. Mở (hoặc tạo) một project trong cửa sổ Flow rồi bấm lại.");
+    if (!r.ready) throw new Error("Tab Flow chưa ở trong project nào. Mở một project trong Flow rồi bấm lại.");
   }
   const model = s.flowModel || "Nano Banana", ratio = s.flowRatio || "16:9";
   status(`Đang chọn ${model}, khung ${ratio} trên Flow…`);
   const su = await flowSend({ type: "flow-setup", model, ratio });
   flowSetAt = Date.now();
-  const miss = [!su.model && model, !su.ratio && "khung " + ratio].filter(Boolean);
-  $("flowState").innerHTML = miss.length
-    ? `<span class="warn">Chưa tự chọn được ${esc(miss.join(" và "))} trên Flow. Vẫn chạy tiếp; nếu muốn, chọn tay một lần trong cửa sổ Flow (Flow nhớ cho các lần sau).</span>`
-    : `<span class="ok">Flow: ${esc(model)}, khung ${esc(ratio)}. Đang chạy lần lượt.</span>`;
+  flowNote = [!su.model && model, !su.ratio && "khung " + ratio].filter(Boolean).join(" và ");
+  showFlow();
 }
 
 async function makeImages(idx, force) {
@@ -302,11 +286,20 @@ async function step(fn) {
   if (working) return; if (!P.shots.length) return fail(new Error("Chưa có storyboard."));
   lock(true); stopFlag = false;
   try { await fn(); } catch (e) { fail(e); }
-  lock(false); renderCards();
+  lock(false); renderCards(); watchFlow();
 }
 $("doImages").onclick = () => step(async () => { if (!(await makeImages(all())).length) status("Đã tạo xong hình.", 1); });
 $("doRender").onclick = () => step(render);
-$("runAll").onclick = () => step(async () => { await makeImages(all()); renderCards(); await render(); });
+$("runAll").onclick = async () => {
+  if (working) return;
+  lock(true); stopFlag = false;
+  try {
+    if (!P.shots.length || P.text !== $("text").value.trim()) await planCore();   // script not split yet (or edited): do it now
+    else if (!P.shots.every(x => x.end > x.start)) await align();
+    await makeImages(all()); renderCards(); await render();
+  } catch (e) { fail(e); }
+  lock(false); renderCards(); watchFlow();
+};
 $("stop").onclick = () => { stopFlag = true; $("voicePlayer").pause(); status("Đang dừng…"); };
 
 // ------------------------------------------------------------------ files out
@@ -327,32 +320,30 @@ $("saveZip").onclick = async () => {
 };
 
 // ------------------------------------------------------------------ Flow tab
-$("openFlow").onclick = async () => { const t = await findFlowTab();
-  if (t) { await chrome.windows.update(t.windowId, { focused: true }); await chrome.tabs.update(t.id, { active: true }); }
-  else await chrome.windows.create({ url: FLOW_HOME, width: 1280, height: 900 }); };
-$("checkFlow").onclick = async () => {
-  $("flowState").textContent = "Đang kết nối với tab Flow…";
+let flowNote = "", flowOk = null;
+function showFlow(info) {
+  if (info !== undefined) flowOk = info;
+  const el = $("flowState");
+  if (!flowOk) { el.className = "flowstate off"; el.innerHTML = "○ Chưa kết nối Google Flow. Mở Google Flow trong Chrome, extension tự kết nối."; return; }
+  el.className = "flowstate on";
+  el.innerHTML = `● Đã kết nối Google Flow${flowOk.title ? ` <span class="small">(${esc(flowOk.title.replace(/^Google Flow\s*[–-]\s*/, "").slice(0, 60))})</span>` : ""}`
+    + (flowOk.ready ? "" : `<br><span class="small">Flow đang ở trang chủ: extension sẽ tự mở project khi chạy.</span>`)
+    + (flowNote ? `<br><span class="small warn">Chưa tự chọn được ${esc(flowNote)}; vẫn chạy với lựa chọn hiện có của Flow.</span>` : "");
+}
+async function watchFlow() {
+  const s = await settings();
+  if (s.imageProvider === "gemini") { $("flowState").className = "flowstate on"; $("flowState").textContent = "● Đang vẽ bằng Gemini API (không cần Google Flow)."; return; }
+  if (working) return;              // the run itself talks to Flow
   try {
-    const tab = await findFlowTab();
-    if (!tab) {
-      const all = (await chrome.tabs.query({})).filter(t => /^https?:/.test(t.url || "")).map(t => `${t.title} — ${t.url}`).slice(0, 8);
-      $("flowState").innerHTML = `<span class="warn">Chưa thấy tab Google Flow trong các tab đang mở:</span><br><span class="small">${all.map(esc).join("<br>") || "(không có tab web nào)"}</span>`;
-      return;
-    }
-    if (!(await ensureFlowAccess(tab))) throw new Error(`Cần cho phép extension truy cập ${new URL(tab.url).host} để điều khiển Flow. Bấm Kiểm tra lại và chọn Cho phép.`);
+    const t = await findFlowTab();
+    if (!t) return showFlow(null);
     const r = await flowSend({ type: "flow-ping" });
-    const where = `<br><span class="small">Tab: ${esc((r.url || "").slice(0, 90))}</span>`;
-    $("flowState").innerHTML = (r.ready
-      ? `<span class="ok">Đã kết nối Flow, thấy ô nhập prompt${r.button ? " và nút Tạo" : " (chưa thấy nút Tạo: bấm “Dạy vị trí”)"}. Sẵn sàng.</span>`
-      : r.signedOut ? '<span class="warn">Đã kết nối nhưng Flow đang ở trang đăng nhập. Đăng nhập Google rồi mở một project.</span>'
-      : '<span class="warn">Đã kết nối tab Flow nhưng chưa thấy ô nhập prompt. Mở (hoặc tạo) một project trong Flow rồi bấm Kiểm tra lại. Vẫn không được thì bấm “Dạy vị trí”.</span>') + where;
-  } catch (e) { $("flowState").innerHTML = `<span class="warn">${esc(e.message)}</span>`; } };
-$("teachFlow").onclick = async () => {
-  const t = await findFlowTab(); if (!t) { $("flowState").innerHTML = '<span class="warn">Chưa thấy tab Google Flow.</span>'; return; }
-  if (!(await ensureFlowAccess(t))) { $("flowState").innerHTML = '<span class="warn">Cần cho phép extension truy cập trang Flow.</span>'; return; }
-  await chrome.tabs.update(t.id, { active: true }); await chrome.windows.update(t.windowId, { focused: true });
-  try { await flowSend({ type: "flow-calibrate" }); $("flowState").innerHTML = '<span class="ok">Đã nhớ vị trí ô prompt và nút Tạo.</span>'; }
-  catch (e) { $("flowState").innerHTML = `<span class="warn">${esc(e.message)}</span>`; } };
+    showFlow(r?.ok ? { title: t.title, ready: r.ready } : null);
+  } catch { showFlow(null); }
+}
+setInterval(watchFlow, 3000);
+chrome.tabs.onUpdated.addListener((_, ch) => { if (ch.status === "complete" || ch.title) watchFlow(); });
+chrome.tabs.onRemoved.addListener(() => watchFlow());
 
 // ------------------------------------------------------------------ start
 (async () => {
@@ -360,4 +351,6 @@ $("teachFlow").onclick = async () => {
   $("text").value = P.text; showHost(); renderCards();
   try { await loadVoice(); } catch {}
   if (P.shots.length) still(0);
+  watchFlow();
+  chrome.storage.local.remove("flowSelectors");   // positions taught by older versions
 })();

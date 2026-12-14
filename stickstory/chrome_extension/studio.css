@@ -43,3 +43,8 @@ fieldset{border:2px solid var(--line);border-radius:10px;margin:10px 0;padding:6
 .tag{font-weight:600;font-size:12px;color:var(--soft)}
 .ok{color:#2c8a3e}.warn{color:var(--bad)}
 .empty{border:2.5px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--soft);grid-column:1/-1}
+
+.flowstate{font-weight:700;padding:10px 12px;border:2px solid #111;border-radius:10px;margin:8px 0 0}
+.flowstate.on{background:#d9f7d4;color:#11640f}
+.flowstate.off{background:#f1f1f1;color:#555}
+.flowstate .warn{color:#b3261e;font-weight:600}

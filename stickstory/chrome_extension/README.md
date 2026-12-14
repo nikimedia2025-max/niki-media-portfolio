@@ -17,19 +17,18 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
    - Gemini API key chỉ cần khi chọn vẽ bằng Gemini API thay cho Google Flow.
 
 ## Làm một video
-1. **Kịch bản + giọng đọc**: chọn file giọng (mp3, wav, m4a…), dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
-   nhau một dòng trống. Bấm **Chia cảnh + canh theo giọng**.
-2. **Nhân vật**: tải 1 ảnh mẫu (nền trắng, toàn thân), đặt tên, mô tả ngoại hình.
-3. **Google Flow**: chỉ cần đăng nhập Google Flow một lần trong Chrome này. Không phải tự mở project, chọn mô hình hay
-   dạy vị trí: khi bấm tạo hình, extension tự mở Flow ở cửa sổ riêng, tự mở project, chọn **Nano Banana** khung **16:9**
-   (đổi trong Cài đặt), rồi tự điền prompt, bấm Tạo, lấy hình về, lần lượt từng cảnh.
-4. Bấm **Xem thử khớp giọng** để nghe giọng và xem cảnh đổi theo. Cảnh nào đổi sớm hoặc muộn: sửa ô
-   **Bắt đầu (giây)** của cảnh đó (bấm vào hình của cảnh để nhảy giọng tới đúng chỗ).
-5. Bấm **▶ Tạo hình + dựng video**. Đừng thu nhỏ hay đóng cửa sổ Flow, và đừng thao tác trên đó khi đang chạy.
+1. Mở **Google Flow** trong Chrome (đã đăng nhập). Ô **3. Google Flow** trong Studio chuyển sang
+   **● Đã kết nối Google Flow** là xong, không phải bấm gì thêm.
+2. **Kịch bản + giọng đọc**: chọn file giọng (mp3, wav, m4a…), dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
+   nhau một dòng trống.
+3. **Nhân vật**: tải 1 ảnh mẫu (nền trắng, toàn thân), đặt tên, mô tả ngoại hình.
+4. Bấm **▶ Tạo hình + dựng video**. Extension làm hết, không hỏi lại: chia cảnh và canh theo giọng (nếu chưa làm),
+   mở project nếu Flow đang ở trang chủ, chọn **Nano Banana** khung **16:9** (đổi trong Cài đặt), rồi điền prompt,
+   bấm Tạo, lấy hình về lần lượt từng cảnh, cuối cùng dựng video. Đừng đóng tab Flow hay thao tác trên đó khi đang chạy.
    Cảnh nào lỗi thì để trống và chạy tiếp; xong thì bấm **Tạo lại hình** ở cảnh đó.
    Video được lưu vào Downloads/StickStory, dài đúng bằng file giọng (cộng 0,6 giây cuối).
-6. Cảnh nào chưa ưng: sửa mô tả hình rồi **Tạo lại hình**, hoặc **Ảnh của tôi** để dùng ảnh anh tự tải từ Flow.
-   Bấm **Chỉ dựng video** để dựng lại. Đổi file giọng thì cảnh được canh lại tự động.
+5. Muốn kiểm tra trước khi tạo hình: bấm **Chia cảnh + canh theo giọng**, rồi **Xem thử khớp giọng**. Cảnh nào đổi
+   sớm hoặc muộn: sửa ô **Bắt đầu (giây)** của cảnh đó (bấm vào hình của cảnh để nhảy giọng tới đúng chỗ).
 
 ## Canh giọng hoạt động thế nào
 - **Theo khoảng lặng**: extension tìm các chỗ ngừng trong file giọng, ước lượng mỗi câu nằm đâu theo độ dài chữ,
@@ -45,7 +44,7 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
 
 ## Lưu ý
 - Google Flow **không có API công khai**. Extension điều khiển trang Flow như người dùng (điền prompt, bấm Tạo,
-  lấy hình mới xuất hiện). Nếu Google đổi giao diện Flow, dùng **Dạy vị trí** lại. Việc tạo hình dùng lượt/credit
+  lấy hình mới xuất hiện). Nếu Google đổi giao diện Flow mà extension không bấm được, báo để cập nhật extension. Việc tạo hình dùng lượt/credit
   trong tài khoản Google của anh; hãy dùng đúng theo điều khoản của Google Flow. Nếu cần ổn định cho số lượng lớn,
   chọn **Gemini API** (có API chính thức).
 - Gửi kèm ảnh nhân vật: extension đưa ảnh vào ô tải ảnh của Flow. Nếu Flow của anh không nhận cách này, tắt tuỳ chọn
@@ -53,12 +52,6 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
 - Video: H.264 + AAC (Chrome trên Windows/Mac). Nếu máy không mã hoá được AAC, âm thanh dùng Opus.
 - Muốn chỉnh tiếp trong CapCut: kéo MP4 + file SRT vào CapCut, hoặc **Tải toàn bộ hình (.zip)**.
 
-## Không kết nối được Google Flow?
-Bấm **Kiểm tra** và đọc dòng báo bên dưới:
-- **“Chưa thấy tab Google Flow”**: extension tìm tab có chữ “Flow” trong địa chỉ hoặc tiêu đề, mở trong cùng Chrome
-  (cùng profile) với Studio.
-- **“Đã kết nối nhưng chưa thấy ô nhập prompt”**: anh đang ở trang chủ Flow. Mở hoặc tạo một **project**, rồi bấm
-  Kiểm tra lại. Vẫn không được thì bấm **Dạy vị trí**, chuyển sang tab Flow, bấm vào ô prompt rồi bấm nút Tạo.
-- **“Tab Flow không trả lời”**: nhấn F5 trên tab Flow, chờ trang hiện xong, bấm Kiểm tra lại.
-- Sau khi cập nhật extension (bấm ↻ ở `chrome://extensions`), cũng nên F5 tab Flow một lần.
-- Lần đầu bấm **Kiểm tra**, Chrome có thể hỏi cho phép extension truy cập trang Flow: chọn **Cho phép (Allow)**.
+## Ô Google Flow báo “Chưa kết nối”?
+- Extension tìm tab có chữ “Flow” trong địa chỉ hoặc tiêu đề, trong cùng Chrome (cùng profile) với Studio.
+- Sau khi cập nhật extension (bấm ↻ ở `chrome://extensions`), nhấn F5 tab Flow một lần.

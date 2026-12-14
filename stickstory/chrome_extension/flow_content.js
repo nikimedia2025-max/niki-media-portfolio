@@ -9,7 +9,11 @@
   // A reloaded extension leaves an orphaned copy behind; replace it instead of returning early.
   try { window.__stickstoryFlowOff?.(); } catch {}
 
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // Chrome slows timers in a hidden tab (Flow behind the studio) to once a minute after a while;
+  // when hidden, the extension's service worker keeps time instead.
+  const sleep = ms => document.hidden
+    ? chrome.runtime.sendMessage({ type: "ss-sleep", ms }).catch(() => new Promise(r => setTimeout(r, ms)))
+    : new Promise(r => setTimeout(r, ms));
   const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
     return r.width > 4 && r.height > 4 && s.visibility !== "hidden" && s.display !== "none"; };
 
@@ -240,40 +244,6 @@
     return { images, attached };
   }
 
-  // ---------------------------------------------------------- calibration (click to teach)
-  function pick(message) {
-    return new Promise(resolve => {
-      const tip = document.createElement("div");
-      tip.textContent = message + " (Esc để bỏ qua)";
-      Object.assign(tip.style, { position: "fixed", zIndex: 2147483647, top: "12px", left: "50%", transform: "translateX(-50%)",
-        background: "#ffd23f", color: "#111", font: "600 16px system-ui", padding: "12px 18px", border: "3px solid #111", borderRadius: "10px" });
-      document.body.appendChild(tip);
-      let last = null;
-      const target = e => { const t = e.composedPath()[0]; return t && t.nodeType === 1 ? t : e.target; };
-      const block = e => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
-      // pointer events also reach a disabled button (Flow's → stays disabled while the prompt box is empty); click does not
-      const over = e => { if (last) last.style.outline = ""; last = target(e); last.style.outline = "3px solid #ff3b30"; };
-      const down = e => { block(e); const t = target(e);
-        done(cssPath(t.closest("button,[role=button],textarea,[contenteditable],input,label") || t)); };
-      const key = e => { if (e.key === "Escape") done(null); };
-      const evs = [["pointerover", over], ["pointerdown", down], ["mousedown", block], ["mouseup", block], ["pointerup", block], ["click", block], ["keydown", key]];
-      const done = v => { if (last) last.style.outline = ""; tip.remove();
-        // keep swallowing the rest of this click for a moment so Flow does not react to it
-        setTimeout(() => evs.forEach(([t, f]) => document.removeEventListener(t, f, true)), 400);
-        evs.forEach(([t, f]) => t === "pointerover" || t === "pointerdown" || t === "keydown" ? document.removeEventListener(t, f, true) : 0);
-        resolve(v); };
-      evs.forEach(([t, f]) => document.addEventListener(t, f, true));
-    });
-  }
-  async function calibrate() {
-    const s = await saved();
-    const p = await pick("StickStory: bấm vào Ô NHẬP PROMPT của Flow"); if (p) s.prompt = p;
-    await sleep(600);
-    const b = await pick("StickStory: bấm vào NÚT TẠO (nút mũi tên →)"); if (b) s.button = b;
-    await chrome.storage.local.set({ flowSelectors: s });
-    return s;
-  }
-
   // ---------------------------------------------------------- messages from the studio
   const onMsg = (msg, _sender, reply) => {
     if (!msg || !String(msg.type).startsWith("flow-")) return;
@@ -283,7 +253,6 @@
           return reply({ ok: true, ready: !!box, url: location.href, button: !!(await generateButton(box, true)), signedOut: /accounts\.google|sign in|đăng nhập/i.test(document.title) }); }
         if (msg.type === "flow-setup") return reply({ ok: true, ...(await setup(msg)) });
         if (msg.type === "flow-newproject") return reply({ ok: true, ...(await newProject()) });
-        if (msg.type === "flow-calibrate") return reply({ ok: true, selectors: await calibrate() });
         if (msg.type === "flow-generate") return reply({ ok: true, ...(await generate(msg)) });
         reply({ ok: false, error: "unknown message" });
       } catch (e) { reply({ ok: false, error: e.message || String(e) }); }
