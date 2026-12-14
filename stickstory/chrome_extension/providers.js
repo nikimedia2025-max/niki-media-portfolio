@@ -95,10 +95,11 @@ export async function transcribeWords(s, file) {
 }
 
 // ------------------------------------------------------------------ pictures
+const ratioHint = r => ({ "16:9": "16:9 landscape.", "9:16": "9:16 vertical portrait frame.", "1:1": "1:1 square frame." }[r || "16:9"] || "");
 export function imagePrompt(shot, host) {
   const hostLine = shot.host_in_shot
     ? `The character ${host.name} from the attached reference image is in the picture, ${shot.pose}. Keep ${host.name} exactly like the reference: same head, hair, face style, colours, outfit and proportions (${host.desc}). Only pose and expression change.` : "";
-  return [ART_STYLE, TYPE_HINT[shot.type] || "", "Picture: " + shot.image_prompt, hostLine, "16:9 landscape."].filter(Boolean).join(" ");
+  return [ART_STYLE, TYPE_HINT[shot.type] || "", "Picture: " + shot.image_prompt, hostLine, ratioHint(shot._ratio)].filter(Boolean).join(" ");
 }
 
 const dataUrlToBlob = async u => (await fetch(u)).blob();
@@ -143,7 +144,7 @@ export async function flowSend(msg) {
 }
 
 export async function generateImage(s, shot, host) {
-  const prompt = imagePrompt(shot, host);
+  const prompt = imagePrompt({ ...shot, _ratio: s.flowRatio }, host);
   const refs = shot.host_in_shot && host.ref ? [host.ref] : [];
   if (s.imageProvider === "gemini") {
     if (!s.geminiKey) throw new Error("Chưa có Gemini API key.");
@@ -151,7 +152,7 @@ export async function generateImage(s, shot, host) {
     parts.push({ text: prompt });
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${s.geminiModel || "gemini-2.5-flash-image"}:generateContent`, {
       method: "POST", headers: { "x-goog-api-key": s.geminiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "16:9" } } }) });
+      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: s.flowRatio || "16:9" } } }) });
     if (!r.ok) throw new Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 200)}`);
     const j = await r.json();
     for (const c of j.candidates || []) for (const p of c.content?.parts || []) { const d = p.inlineData || p.inline_data;

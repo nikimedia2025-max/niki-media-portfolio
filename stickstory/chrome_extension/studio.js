@@ -210,13 +210,48 @@ $("previewBtn").onclick = async () => {
 };
 
 // ------------------------------------------------------------------ pictures
+const FLOW_HOME = "https://labs.google/fx/tools/flow";
+const waitLoaded = id => new Promise(res => { const t0 = Date.now();
+  const tick = async () => { const t = await chrome.tabs.get(id).catch(() => null);
+    if (!t || (t.status === "complete" && Date.now() - t0 > 1500) || Date.now() - t0 > 30000) return res(t); setTimeout(tick, 500); }; tick(); });
+
+/** Flow in its own window (a background tab is slowed down by Chrome), opened and set up without any clicks from the user. */
+let flowSetAt = 0;
+async function prepareFlow(s) {
+  let t = await findFlowTab();
+  if (t && Date.now() - flowSetAt < 10 * 60000 && (await flowSend({ type: "flow-ping" }).catch(() => ({}))).ready) return;
+  const me = await chrome.tabs.getCurrent();
+  if (!t) {
+    status("Đang mở Google Flow…");
+    const w = await chrome.windows.create({ url: FLOW_HOME, focused: false, width: 1280, height: 900 });
+    await waitLoaded(w.tabs[0].id); await sleep(2500);
+    t = await findFlowTab();
+    if (!t) throw new Error("Đã mở Google Flow nhưng chưa vào được (có thể cần đăng nhập). Đăng nhập Google Flow trong cửa sổ vừa mở rồi bấm lại.");
+  } else if (me && t.windowId === me.windowId) {
+    await chrome.windows.create({ tabId: t.id, focused: false, width: 1280, height: 900 });   // keep Flow visible while the studio works
+    await chrome.tabs.update(me.id, { active: true });
+  }
+  if (!(await ensureFlowAccess(t))) throw new Error(`Cần cho phép extension truy cập ${new URL(t.url).host} để điều khiển Flow.`);
+  let r = await flowSend({ type: "flow-ping" });
+  if (r.signedOut) throw new Error("Google Flow đang yêu cầu đăng nhập. Đăng nhập trong cửa sổ Flow rồi bấm lại.");
+  if (!r.ready) {
+    status("Đang tạo project mới trên Flow…");
+    r = await flowSend({ type: "flow-newproject" });
+    if (!r.ready) throw new Error("Không tự mở được project trên Flow. Mở (hoặc tạo) một project trong cửa sổ Flow rồi bấm lại.");
+  }
+  const model = s.flowModel || "Nano Banana", ratio = s.flowRatio || "16:9";
+  status(`Đang chọn ${model}, khung ${ratio} trên Flow…`);
+  const su = await flowSend({ type: "flow-setup", model, ratio });
+  flowSetAt = Date.now();
+  const miss = [!su.model && model, !su.ratio && "khung " + ratio].filter(Boolean);
+  $("flowState").innerHTML = miss.length
+    ? `<span class="warn">Chưa tự chọn được ${esc(miss.join(" và "))} trên Flow. Vẫn chạy tiếp; nếu muốn, chọn tay một lần trong cửa sổ Flow (Flow nhớ cho các lần sau).</span>`
+    : `<span class="ok">Flow: ${esc(model)}, khung ${esc(ratio)}. Đang chạy lần lượt.</span>`;
+}
+
 async function makeImages(idx, force) {
   const s = await settings();
-  if (s.imageProvider !== "gemini") {
-    const t = await findFlowTab();
-    if (!t) throw new Error("Chưa thấy tab Google Flow (bước 3). Mở Flow trong cùng cửa sổ Chrome này rồi bấm Kiểm tra.");
-    await flowSend({ type: "flow-ping" });   // connects now, so a problem shows before any work starts
-  }
+  if (s.imageProvider !== "gemini" && idx.some(i => force || !P.shots[i].hasImage)) await prepareFlow(s);
   const failed = []; let lastErr = "";
   for (const [n, i] of idx.entries()) {
     if (stopFlag) throw new Error("Đã dừng.");
@@ -293,8 +328,8 @@ $("saveZip").onclick = async () => {
 
 // ------------------------------------------------------------------ Flow tab
 $("openFlow").onclick = async () => { const t = await findFlowTab();
-  if (t) { await chrome.tabs.update(t.id, { active: true }); await chrome.windows.update(t.windowId, { focused: true }); }
-  else await chrome.tabs.create({ url: "https://labs.google/fx/tools/flow" }); };
+  if (t) { await chrome.windows.update(t.windowId, { focused: true }); await chrome.tabs.update(t.id, { active: true }); }
+  else await chrome.windows.create({ url: FLOW_HOME, width: 1280, height: 900 }); };
 $("checkFlow").onclick = async () => {
   $("flowState").textContent = "Đang kết nối với tab Flow…";
   try {

@@ -25,12 +25,19 @@
       <label>Nguồn<select name="imageProvider">
         <option value="flow">Google Flow (tự động trên tab Flow, tài khoản Google của anh)</option>
         <option value="gemini">Gemini API (cần key)</option></select></label>
+      <div class="row">
+        <label>Mô hình trên Flow<input type="text" name="flowModel" value="Nano Banana" placeholder="Nano Banana"></label>
+        <label>Khung hình<select name="flowRatio"><option>16:9</option><option>9:16</option><option>1:1</option></select></label>
+      </div>
       <label class="check"><input type="checkbox" name="flowAttach" checked> Gửi kèm ảnh nhân vật cho Flow ở cảnh có nhân vật</label>
       <div class="row">
         <label>Chờ Flow tối đa (giây)<input type="number" name="flowTimeout" value="240" min="60" max="900"></label>
         <label>Nghỉ giữa 2 lần tạo (giây)<input type="number" name="flowDelay" value="4" min="0" max="120"></label>
       </div>
       <label>Gemini API key<input type="password" name="geminiKey" autocomplete="off"></label>
+      <label>Mô hình Gemini API<select name="geminiModel">
+        <option value="gemini-2.5-flash-image">Nano Banana (gemini-2.5-flash-image)</option>
+        <option value="gemini-3-pro-image-preview">Nano Banana Pro (gemini-3-pro-image-preview)</option></select></label>
     </fieldset>
     <fieldset><legend>Canh hình theo giọng</legend>
       <label>Cách canh<select name="sttProvider">
@@ -74,12 +81,10 @@
 
     <section class="panel">
       <h2>3. Google Flow</h2>
-      <ol class="small steps">
-        <li>Bấm <b>Mở Google Flow</b>, đăng nhập, mở một project.</li>
-        <li>Chọn chế độ tạo <b>hình ảnh</b>, khung <b>16:9</b>.</li>
-        <li>Bấm <b>Kiểm tra</b>. Nếu chưa thấy ô nhập: <b>Dạy vị trí</b> rồi bấm vào ô prompt và nút Tạo trên Flow.</li>
-      </ol>
-      <div class="row"><button id="openFlow">Mở Google Flow</button><button id="checkFlow">Kiểm tra</button><button id="teachFlow">Dạy vị trí</button></div>
+      <p class="small">Chỉ cần đăng nhập Google Flow một lần trong Chrome này. Khi bấm <b>Tạo hình + dựng video</b>, extension tự mở Flow
+        ở cửa sổ riêng, tự mở project, chọn <b>Nano Banana</b> khung <b>16:9</b> (đổi trong Cài đặt), rồi điền prompt, bấm Tạo và lấy hình
+        lần lượt từng cảnh. Đừng thu nhỏ cửa sổ Flow trong lúc chạy.</p>
+      <div class="row"><button id="openFlow">Mở Google Flow</button><button id="checkFlow">Kiểm tra</button><button id="teachFlow" title="Chỉ dùng khi Flow đổi giao diện và extension không tự tìm được">Dạy vị trí (nâng cao)</button></div>
       <p id="flowState" class="small"></p>
     </section>
   </div>

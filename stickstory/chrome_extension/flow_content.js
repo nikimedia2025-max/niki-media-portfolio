@@ -155,6 +155,63 @@
     return { url: src };   // the studio downloads it (extension has the host permission)
   }
 
+  // ---------------------------------------------------------- choosing model and frame (Nano Banana, 16:9) by itself
+  const CLICKABLE = 'button,[role=button],[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=radio],[role=tab],[role=combobox],[role=switch],[aria-haspopup],li,label,mat-option';
+  const txt = el => ((el.innerText || el.textContent || "") + " " + (el.getAttribute("aria-label") || "")).replace(/\s+/g, " ").trim();
+  const clickables = () => deepAll(CLICKABLE).filter(visible);
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function findByText(re, fresh, not) {
+    let c = clickables().filter(el => re.test(txt(el)) && !(not && not.test(txt(el))));
+    if (fresh) c = c.filter(el => !fresh.has(el));
+    c.sort((a, b) => txt(a).length - txt(b).length);   // the most specific element
+    return c[0] || null;
+  }
+  const isOn = el => [el, el.closest("[aria-selected],[aria-checked],[aria-pressed]")].some(n => n && ["true"].includes(n.getAttribute("aria-selected") || n.getAttribute("aria-checked") || n.getAttribute("aria-pressed")));
+  async function choose(re, fresh, triggerRe) {
+    let el = findByText(re, fresh);
+    if (!el && triggerRe) {             // the value sits behind a dropdown inside the settings popup
+      const trig = findByText(triggerRe, fresh);
+      if (trig) { const f2 = new Set(clickables()); press(trig); await sleep(700); el = findByText(re, f2) || findByText(re, fresh); }
+    }
+    if (!el) return false;
+    if (!isOn(el)) { press(el); await sleep(600); }
+    return true;
+  }
+  const escape = () => { for (const t of [document.activeElement, document.body]) t?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true, composed: true })); };
+
+  async function setup({ model = "Nano Banana", ratio = "16:9" } = {}) {
+    const box = await promptBox();
+    if (!box) throw new Error("Không thấy ô nhập prompt trên Flow.");
+    const modelRe = new RegExp(reEsc(model.trim()).replace(/\s+/g, "\\s*"), "i");
+    const ratioRe = new RegExp("(^|\\D)" + reEsc(ratio).replace(":", "\\s*:\\s*") + "(\\D|$)");
+    const comp = composer(box), state = () => txt(comp);
+    let okM = modelRe.test(state()), okR = ratioRe.test(state());
+    if (okM && okR) return { model: true, ratio: true, already: true };
+    // buttons in the composer that open the generation settings (⚙, or a chip showing the model / frame)
+    const openers = deepAll("button,[role=button],[aria-haspopup]", comp).filter(visible).filter(b => !b.contains(box) && !box.contains(b))
+      .filter(b => /setting|cài đặt|tune|tuỳ chọn|tùy chọn|option|cấu hình|banana|imagen|veo|gemini|model|mô hình|\d+\s*:\s*\d+|tỷ lệ|tỉ lệ|aspect/i.test(txt(b) + " " + (b.querySelector("i,mat-icon,.material-icons,.material-symbols-outlined")?.textContent || "")));
+    openers.sort((a, b) => /banana|imagen|model|mô hình|\d+:\d+/i.test(txt(b)) - /banana|imagen|model|mô hình|\d+:\d+/i.test(txt(a)));
+    for (const op of openers.slice(0, 3)) {
+      const fresh = new Set(clickables());
+      press(op); await sleep(800);
+      if (!okM) okM = await choose(modelRe, fresh, /imagen|banana|veo|gemini|model|mô hình/i);
+      if (!okR) okR = await choose(ratioRe, fresh, /\d+\s*:\s*\d+|tỷ lệ|tỉ lệ|aspect|khung|ratio|landscape|ngang/i);
+      escape(); await sleep(400);
+      if (okM && okR) break;
+    }
+    box.focus();
+    return { model: okM || modelRe.test(state()), ratio: okR || ratioRe.test(state()) };
+  }
+
+  async function newProject() {
+    if (await promptBox()) return { ready: true };
+    const btn = findByText(/new project|dự án mới|tạo dự án|create project|bắt đầu|start creating|^\s*\+?\s*(mới|new)\s*$/i, null, /delete|xoá|xóa|trash|thùng rác/i);
+    if (!btn) return { ready: false };
+    press(btn);
+    for (let i = 0; i < 40; i++) { await sleep(500); if (await promptBox()) return { ready: true, url: location.href }; }
+    return { ready: false };
+  }
+
   // ---------------------------------------------------------- one generation
   async function generate({ prompt, refs = [], timeoutMs = 240000 }) {
     const box = await promptBox();
@@ -224,6 +281,8 @@
       try {
         if (msg.type === "flow-ping") { const box = await promptBox();
           return reply({ ok: true, ready: !!box, url: location.href, button: !!(await generateButton(box, true)), signedOut: /accounts\.google|sign in|đăng nhập/i.test(document.title) }); }
+        if (msg.type === "flow-setup") return reply({ ok: true, ...(await setup(msg)) });
+        if (msg.type === "flow-newproject") return reply({ ok: true, ...(await newProject()) });
         if (msg.type === "flow-calibrate") return reply({ ok: true, selectors: await calibrate() });
         if (msg.type === "flow-generate") return reply({ ok: true, ...(await generate(msg)) });
         reply({ ok: false, error: "unknown message" });

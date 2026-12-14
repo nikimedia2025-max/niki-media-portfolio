@@ -20,12 +20,13 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
 1. **Kịch bản + giọng đọc**: chọn file giọng (mp3, wav, m4a…), dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
    nhau một dòng trống. Bấm **Chia cảnh + canh theo giọng**.
 2. **Nhân vật**: tải 1 ảnh mẫu (nền trắng, toàn thân), đặt tên, mô tả ngoại hình.
-3. **Google Flow**: bấm **Mở Google Flow**, đăng nhập, mở một project, chọn chế độ **tạo hình ảnh**, khung **16:9**.
-   Quay lại Studio bấm **Kiểm tra**. Nếu báo chưa thấy ô nhập: bấm **Dạy vị trí**, rồi trên tab Flow bấm vào ô prompt
-   và nút Tạo (chỉ làm một lần).
+3. **Google Flow**: chỉ cần đăng nhập Google Flow một lần trong Chrome này. Không phải tự mở project, chọn mô hình hay
+   dạy vị trí: khi bấm tạo hình, extension tự mở Flow ở cửa sổ riêng, tự mở project, chọn **Nano Banana** khung **16:9**
+   (đổi trong Cài đặt), rồi tự điền prompt, bấm Tạo, lấy hình về, lần lượt từng cảnh.
 4. Bấm **Xem thử khớp giọng** để nghe giọng và xem cảnh đổi theo. Cảnh nào đổi sớm hoặc muộn: sửa ô
    **Bắt đầu (giây)** của cảnh đó (bấm vào hình của cảnh để nhảy giọng tới đúng chỗ).
-5. Bấm **▶ Tạo hình + dựng video**. Giữ tab Flow mở và đừng thao tác trên tab đó khi đang chạy.
+5. Bấm **▶ Tạo hình + dựng video**. Đừng thu nhỏ hay đóng cửa sổ Flow, và đừng thao tác trên đó khi đang chạy.
+   Cảnh nào lỗi thì để trống và chạy tiếp; xong thì bấm **Tạo lại hình** ở cảnh đó.
    Video được lưu vào Downloads/StickStory, dài đúng bằng file giọng (cộng 0,6 giây cuối).
 6. Cảnh nào chưa ưng: sửa mô tả hình rồi **Tạo lại hình**, hoặc **Ảnh của tôi** để dùng ảnh anh tự tải từ Flow.
    Bấm **Chỉ dựng video** để dựng lại. Đổi file giọng thì cảnh được canh lại tự động.
