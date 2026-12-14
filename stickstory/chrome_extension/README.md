@@ -29,6 +29,9 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
    mở project nếu Flow đang ở trang chủ, chọn **Nano Banana** khung **16:9** (đổi trong Cài đặt), rồi điền prompt,
    bấm Tạo, lấy hình về lần lượt từng cảnh, cuối cùng dựng video. Đừng đóng tab Flow hay thao tác trên đó khi đang chạy.
    Cảnh nào lỗi thì để trống và chạy tiếp; xong thì bấm **Tạo lại hình** ở cảnh đó.
+   Kéo thanh **Nghỉ giữa 2 lần tạo hình** (0–60 giây, hoặc gõ số tới 600) để chỉnh thời gian nghỉ, đổi được cả khi đang chạy.
+   Trong lúc tạo hình, Chrome hiện thanh “StickStory Studio đang gỡ lỗi trình duyệt này”: đó là cách extension gõ prompt
+   và bấm nút → như người thật (Flow bỏ qua cú bấm từ script). **Đừng bấm Huỷ** trên thanh đó; nó tự tắt khi chạy xong.
    Video được lưu vào Downloads/StickStory, dài đúng bằng file giọng (cộng 0,6 giây cuối).
 5. Muốn kiểm tra trước khi tạo hình: bấm **Chia cảnh + canh theo giọng**, rồi **Xem thử khớp giọng**. Cảnh nào đổi
    sớm hoặc muộn: sửa ô **Bắt đầu (giây)** của cảnh đó (bấm vào hình của cảnh để nhảy giọng tới đúng chỗ).

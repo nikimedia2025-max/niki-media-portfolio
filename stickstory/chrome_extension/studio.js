@@ -234,6 +234,14 @@ async function prepareFlow(s) {
 }
 
 async function makeImages(idx, force) {
+  try { return await makeImagesInner(idx, force); }
+  finally { releaseFlow(); }
+}
+async function releaseFlow() {   // ends the real-input session (and Chrome's notice bar) once the batch is done
+  const t = await findFlowTab().catch(() => null);
+  if (t) chrome.runtime.sendMessage({ type: "ss-detach", tabId: t.id }).catch(() => {});
+}
+async function makeImagesInner(idx, force) {
   const s = await settings();
   if (s.imageProvider !== "gemini" && idx.some(i => force || !P.shots[i].hasImage)) await prepareFlow(s);
   const failed = []; let lastErr = "";
@@ -254,7 +262,10 @@ async function makeImages(idx, force) {
       continue;
     }
     await putBlob("img:" + shot.id, blob); shot.hasImage = true; bitmaps.delete(shot.id); save(); showThumb(i); still(i);
-    if (s.imageProvider !== "gemini" && s.flowDelay) await sleep(s.flowDelay * 1000);
+    const pause = delaySec();
+    if (s.imageProvider !== "gemini" && pause && n < idx.length - 1) {
+      for (let left = pause; left > 0 && !stopFlag; left--) { status(`Nghỉ ${left} giây trước cảnh tiếp theo…`, (n + 1) / idx.length); await sleep(1000); }
+    }
   }
   if (failed.length) status(`Xong phần hình, còn ${failed.length} cảnh lỗi (${failed.slice(0, 10).join(", ")}${failed.length > 10 ? "…" : ""}). Bấm “Tạo lại hình” ở từng cảnh, hoặc “Chỉ tạo hình” để thử lại tất cả cảnh còn trống. Lỗi gần nhất: ${lastErr}`, null, true);
   return failed;
@@ -350,6 +361,17 @@ async function watchFlow() {
 setInterval(watchFlow, 3000);
 chrome.tabs.onUpdated.addListener((_, ch) => { if (ch.status === "complete" || ch.title) watchFlow(); });
 chrome.tabs.onRemoved.addListener(() => watchFlow());
+
+// ------------------------------------------------------------------ pause between two generations (user setting)
+const delaySec = () => Math.max(0, Math.min(600, Math.round(+$("delayNum").value || 0)));
+async function saveDelay(v) {
+  v = Math.max(0, Math.min(600, Math.round(+v || 0)));
+  $("delayNum").value = v; $("delayRange").value = Math.min(60, v);
+  const s = await settings(); s.flowDelay = v; await chrome.storage.local.set({ settings: s });
+}
+$("delayRange").oninput = e => saveDelay(e.target.value);
+$("delayNum").onchange = e => saveDelay(e.target.value);
+settings().then(s => { const v = s.flowDelay ?? 4; $("delayNum").value = v; $("delayRange").value = Math.min(60, v); });
 
 // ------------------------------------------------------------------ side panel / tab, zoom
 let inPanel = true;

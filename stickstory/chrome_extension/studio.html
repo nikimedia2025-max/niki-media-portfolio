@@ -37,7 +37,6 @@
       <label class="check"><input type="checkbox" name="flowAttach" checked> Gửi kèm ảnh nhân vật cho Flow ở cảnh có nhân vật</label>
       <div class="row">
         <label>Chờ Flow tối đa (giây)<input type="number" name="flowTimeout" value="240" min="60" max="900"></label>
-        <label>Nghỉ giữa 2 lần tạo (giây)<input type="number" name="flowDelay" value="4" min="0" max="120"></label>
       </div>
       <label>Gemini API key<input type="password" name="geminiKey" autocomplete="off"></label>
       <label>Mô hình Gemini API<select name="geminiModel">
@@ -100,6 +99,12 @@
       </div>
       <div class="row">
         <button id="previewBtn">Xem thử khớp giọng</button><button id="doImages">Chỉ tạo hình</button><button id="doRender">Chỉ dựng video</button><button id="stop">■ Dừng</button>
+      </div>
+      <div class="delay">
+        <label for="delayRange">Nghỉ giữa 2 lần tạo hình</label>
+        <div class="delayrow"><input type="range" id="delayRange" min="0" max="60" step="1" value="4" aria-describedby="delayHint">
+          <span class="delayval"><input type="number" id="delayNum" min="0" max="600" step="1" value="4" aria-label="Số giây nghỉ"> giây</span></div>
+        <p class="small" id="delayHint">Đổi được cả khi đang chạy. Nghỉ lâu hơn giúp Flow đỡ báo lỗi khi tạo nhiều hình liên tiếp.</p>
       </div>
       <div class="row">
         <label>Độ phân giải<select id="res"><option value="1920x1080">1080p</option><option value="1280x720">720p</option></select></label>

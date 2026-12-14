@@ -49,8 +49,12 @@
   async function promptBox() {
     const s = await saved();
     if (s.prompt) { const el = deepOne(s.prompt); if (visible(el) && el.matches('textarea, input, [contenteditable], [contenteditable] *, [role="textbox"]')) return el.closest?.("[contenteditable]") || el; }
-    const cands = deepAll('textarea, [contenteditable="true"], [contenteditable="plaintext-only"], [role="textbox"]').filter(visible);
-    cands.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height);
+    const cands = deepAll('textarea, [contenteditable="true"], [contenteditable="plaintext-only"], [role="textbox"]').filter(visible)
+      .filter(el => !el.parentElement?.closest('[contenteditable="true"]'));       // the editor itself, not a node inside it
+    const hint = el => [el.getAttribute("placeholder"), el.getAttribute("aria-placeholder"), el.getAttribute("aria-label"), el.dataset?.placeholder,
+      el.closest("[data-placeholder]")?.getAttribute("data-placeholder")].filter(Boolean).join(" ");
+    const score = el => (/describe|prompt|mô tả|nhập|shot|cảnh|ý tưởng|idea/i.test(hint(el)) ? 1e7 : 0) + el.getBoundingClientRect().width * el.getBoundingClientRect().height;
+    cands.sort((a, b) => score(b) - score(a));
     return cands[0] || null;
   }
 
@@ -90,21 +94,46 @@
   const boxText = el => (el.value ?? el.textContent ?? "").trim();
   const busy = () => deepAll("[role=progressbar], progress").filter(visible).length + (document.body.innerText.match(/\b\d{1,3}\s?%/g) || []).length;
 
-  /** Clicks Generate and waits until Flow has visibly accepted the prompt. */
-  async function submit(box, prompt, beforeImgs) {
-    const busy0 = busy();
-    const started = () => boxText(box) !== prompt.trim() || busy() > busy0 || bigImages().some(i => !beforeImgs.has(i.currentSrc || i.src));
+  // ---- real mouse / keyboard through the extension (Flow ignores script clicks)
+  const isMac = /Mac/i.test(navigator.platform);
+  const bg = msg => chrome.runtime.sendMessage(msg).catch(e => ({ error: String(e) }));
+  const centre = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; };
+  const realClick = async el => (await bg({ type: "ss-click", ...centre(el) })) === true;
+  const realKey = async key => (await bg({ type: "ss-key", key })) === true;
+  async function realType(box, text) {
+    if (!(await realClick(box))) return false;
+    await sleep(150);
+    await realKey("selectAll"); await realKey("Delete"); await sleep(100);
+    if ((await bg({ type: "ss-type", text })) !== true) return false;
+    await sleep(300);
+    return boxText(box).replace(/\s+/g, " ").includes(text.slice(0, 40).replace(/\s+/g, " ")) || !!boxText(box);
+  }
+
+  const mediaCount = comp => deepAll("img, video, canvas").filter(el => !comp.contains(el) && visible(el)).length;
+  const emptyHint = () => /bắt đầu tạo|start creating|drop .*media|thả nội dung/i.test(document.body.innerText);
+
+  /** Presses Generate and waits until Flow has visibly accepted the prompt. */
+  async function submit(box, typed, beforeImgs) {
+    const comp = composer(box);
+    const busy0 = busy(), media0 = mediaCount(comp), empty0 = emptyHint();
+    let btn = null, wasOn = false;
+    const started = () => {
+      const t = boxText(box);
+      return (typed && t.length < typed.length * 0.5) || busy() > busy0 || mediaCount(comp) > media0 || (empty0 && !emptyHint())
+        || bigImages().some(i => !beforeImgs.has(i.currentSrc || i.src))
+        || (btn && !btn.isConnected) || (btn && wasOn && !enabled(btn) && t.length > 0);
+    };
     const attempts = [
-      async () => { // the button: wait until Flow enables it
-        let btn = null; for (let i = 0; i < 20 && !(btn = await generateButton(box)); i++) await sleep(250);
-        if (!btn) btn = await generateButton(box, true);
-        if (btn) press(btn); return !!btn; },
-      async () => { box.focus(); for (const t of ["keydown", "keypress", "keyup"]) box.dispatchEvent(new KeyboardEvent(t, { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true, composed: true })); return true; },
-      async () => { box.focus(); box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, ctrlKey: true, metaKey: true, bubbles: true, cancelable: true, composed: true })); return true; },
+      async () => { // the → button, pressed with the real mouse, once Flow has enabled it
+        for (let i = 0; i < 24 && !(btn = await generateButton(box)); i++) await sleep(250);
+        btn ||= await generateButton(box, true); wasOn = !!btn && enabled(btn);
+        return btn ? (await realClick(btn)) || (press(btn), true) : false; },
+      async () => { await realClick(box); await sleep(100); return (await realKey("Enter")) || (box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true, composed: true })), true); },
+      async () => { btn = await generateButton(box, true); wasOn = !!btn && enabled(btn); if (btn) press(btn); return !!btn; },
     ];
     for (const go of attempts) {
       if (!(await go())) continue;
-      for (let i = 0; i < 16; i++) { await sleep(250); if (started()) return true; }
+      for (let i = 0; i < 20; i++) { await sleep(250); if (started()) return true; }
     }
     return false;
   }
@@ -223,10 +252,12 @@
     const before = new Set(bigImages().map(i => i.currentSrc || i.src));
     let attached = false;
     if (refs.length) attached = await attach(refs);
-    setText(box, prompt);
+    if (!(await realType(box, prompt))) setText(box, prompt);
     await sleep(500);
-    if (!(await submit(box, prompt, before)))
-      throw new Error("Đã điền prompt nhưng Flow không bắt đầu tạo. Bấm “Dạy vị trí” và chỉ đúng nút → (Tạo) của Flow, rồi chạy lại.");
+    const typed = boxText(box);
+    if (!typed) throw new Error("Không điền được prompt vào ô nhập của Flow.");
+    if (!(await submit(box, typed, before)))
+      throw new Error("Đã điền prompt nhưng Flow không bắt đầu tạo. Kiểm tra thanh thông báo “đang gỡ lỗi” của Chrome có bị bấm Huỷ không, rồi chạy lại.");
 
     const t0 = Date.now();
     let found = [], stableSince = 0;
@@ -268,8 +299,8 @@
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `<style>
       button{all:unset;position:fixed;right:0;top:42%;z-index:2147483646;writing-mode:vertical-rl;transform:rotate(180deg);
-        background:#ffd23f;color:#111;font:700 13px system-ui;padding:12px 7px;border:2px solid #111;border-right:0;
-        border-radius:0 10px 10px 0;cursor:pointer;box-shadow:-2px 2px 0 #111;opacity:.85}
+        background:linear-gradient(180deg,#0a7a6c,#12a58a 50%,#4fd1b0);color:#fff;font:700 13px system-ui;padding:12px 7px;border:0;
+        border-radius:0 12px 12px 0;cursor:pointer;box-shadow:0 4px 14px rgba(10,111,99,.4);opacity:.9}
       button:hover{opacity:1}</style><button title="Mở StickStory ở cạnh phải">▶ StickStory</button>`;
     root.querySelector("button").onclick = () => chrome.runtime.sendMessage({ type: "ss-open-panel" }).catch(() => {});
     (document.body || document.documentElement).appendChild(host);
