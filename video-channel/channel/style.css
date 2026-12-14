@@ -7,12 +7,25 @@
 .title b,.title .hl{background:linear-gradient(transparent 55%,var(--hl) 55%,var(--hl) 92%,transparent 92%);font-weight:400}
 .title .red{color:var(--accent)}
 .card{font-family:var(--font);color:var(--ink);background:var(--card);border:4px solid var(--ink);border-radius:18px 22px 16px 24px;padding:22px 30px;font-size:40px;line-height:1.25;box-shadow:7px 8px 0 var(--ink)}
-.card.note{background:#fff4b8;border-radius:4px;transform:rotate(-1.5deg)}
-.card.file{background:#f1e2c2;border-radius:6px}
 .tag{font-family:var(--font);color:#fff;background:var(--accent);border-radius:10px;padding:2px 18px;font-size:inherit;display:inline-block}
-.stick path,.stick circle,.stick line{stroke:var(--ink);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.stick .head{fill:var(--card)}
-.stick .face{stroke-width:5}
+/* người que */
+.stick .limb{stroke:var(--ink);stroke-width:8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.stick .hand,.stick .ink{fill:var(--ink);stroke:none}
+.stick .line3,.stick .line4,.stick .line5{stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
+.stick .line3{stroke-width:3;fill:none}.stick .line4{stroke-width:4;fill:none}.stick .line5{stroke-width:5;fill:none}
+/* đồ vật trang trí (deco.py) */
+.card.note{background:#fff4b8;border-radius:3px;box-shadow:6px 8px 0 rgba(34,32,28,.25);border-width:3px}
+.tape{position:absolute;left:50%;top:-22px;width:140px;height:38px;margin-left:-70px;background:rgba(255,255,255,.65);border:2px dashed rgba(34,32,28,.25);transform:rotate(-3deg)}
+.card.file{background:#f1e2c2;border-radius:4px 14px 6px 6px;padding-top:34px}
+.file-tab{position:absolute;left:24px;top:6px;font-size:26px;line-height:26px;letter-spacing:3px;color:var(--muted)}
+.stamp{font-family:var(--font);color:var(--accent);border:7px solid var(--accent);border-radius:12px;padding:2px 26px;letter-spacing:4px;white-space:nowrap;opacity:.92;mix-blend-mode:multiply;box-shadow:inset 0 0 0 3px rgba(226,85,58,.25)}
+.bubble{font-family:var(--font);color:var(--ink);background:#fff;border:5px solid var(--ink);border-radius:40px;padding:8px 30px;white-space:nowrap;position:relative;box-shadow:5px 6px 0 rgba(34,32,28,.2)}
+.bubble:after{content:"";position:absolute;left:34px;bottom:-24px;border:14px solid transparent;border-top:18px solid var(--ink)}
+.polaroid{position:relative;background:#fff;border:3px solid var(--ink);padding:14px 14px 0;box-shadow:7px 9px 0 rgba(34,32,28,.25)}
+.polaroid .pic{width:100%;height:72%;background:#f2ead8;border:3px solid var(--ink)}
+.polaroid .pcap{font-family:var(--font);font-size:44px;text-align:center;color:var(--ink);padding-top:6px}
+.polaroid .pin{position:absolute;left:50%;top:-14px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#c62f2f;border:3px solid var(--ink)}
+.title{text-shadow:0 2px 0 rgba(255,250,240,.6)}
 .cap{position:absolute;left:0;right:0;bottom:64px;text-align:center;font-family:var(--font);font-size:42px}
 .cap span{display:inline-block;background:var(--ink);color:var(--bg);padding:4px 20px;border-radius:10px}
 #root[data-height="1920"] .cap{bottom:420px;padding:0 180px 0 60px;font-size:56px}

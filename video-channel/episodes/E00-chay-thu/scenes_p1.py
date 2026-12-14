@@ -1,32 +1,49 @@
-"""Cảnh pack p1 — chạy thử phong cách Nub."""
+"""Cảnh pack p1 — chạy thử phong cách Nub (bản trang trí)."""
 import sys, pathlib
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "channel")); import stick
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "channel")); import stick, deco
 
 
 def b01(s):
-    f = stick.figure(s, "farmer", 260, 420, pose="scared", face="wow", h=500); s.show(f, 0)
-    stick.bob(s, f, .2, s.dur - .5)
-    s.draw("fall", 1000, 120, 500, 360, "M480 10 Q300 60 40 340", s.at("fell"), dur=.7, width=10)
-    ufo = s.add("ufo", 1430, 70, '<svg width="140" height="80" viewBox="0 0 140 80" class="stick"><path d="M10 50 Q70 10 130 50 Q70 75 10 50 Z" style="fill:#d9dde2"/><path d="M45 35 Q70 0 95 35"/></svg>', w=140, h=80)
-    s.show(ufo, s.at("something")); s.tw(f'tl.to("{ufo}",{{x:-440,y:330,rotation:-25,duration:.7,ease:"power1.in"}},{s.at("fell"):.3f});'); s.shake(s.at("fell") + .7, 8)
-    y = s.text("year", 1080, 560, '<span class="tag">1947</span>', 90); s.scale_in(y, s.at("1947,"))
-    r = s.text("where", 1080, 720, "Roswell, <b>New Mexico</b>", 96); s.move_in(r, s.at("Roswell,"))
+    deco.backdrop(s, "desert")
+    f = stick.figure(s, "farmer", 230, 400, who="farmer", pose="stand", face="wow", h=540); stick.pop_in(s, f, .1); stick.blink(s, f)
+    deco.tag(s, "year", 860, 110, "1947", 110, s.at("1947,"))
+    fall = s.at("fell")
+    u = deco.icon(s, "ufo", 1560, 90, 240, "ufo", s.at("something"))
+    s.tw(f'tl.to("{u}",{{x:-400,y:690,rotation:-20,duration:.6,ease:"power2.in"}},{fall:.3f});')
+    s.draw("trail", 1200, 120, 520, 700, "M480 40 Q400 300 130 690", fall + .05, dur=.55, color="#9aa5ad", width=14)
+    s.hide("#p1b01-trail", fall + .9, .5)
+    deco.burst(s, "boom", 1280, 860, fall + .6, r=120)
+    s.shake(fall + .6, 14)
+    stick.pose_to(s, f, "scared", fall + .65); stick.shiver(s, f, fall + .7, fall + 1.6)
+    deco.qmarks(s, "q", 380, 250, fall + .8)
+    deco.icon(s, "pin", 780, 300, 110, "pin", s.at("Roswell,"))
+    deco.label(s, "where", 900, 300, "Roswell, <b>New Mexico</b>", 96, s.at("Roswell,"), underline=False)
+    s.ok("trail", "boom", "ufo", "q*")
     s.drift()
 
 
 def b02(s):
     s.enter = "push"
-    f = stick.figure(s, "army", 300, 400, pose="shrug", face="sly", h=520); s.show(f, 0); stick.bob(s, f, .3, s.dur - .4)
-    c = s.card("note", 860, 340, 800, '<div style="font-size:96px;text-align:center">WEATHER<br>BALLOON</div>', cls="note")
-    s.scale_in(c, s.at("weather"))
+    deco.backdrop(s, "office")
+    f = stick.figure(s, "army", 330, 360, who="soldier", pose="stand", face="sly", h=540); stick.pop_in(s, f, .15); stick.blink(s, f); stick.bob(s, f, .5, s.dur - .5)
+    deco.icon(s, "bal", 1000, 90, 260, "balloon", s.at("weather"), float_=True)
+    deco.note(s, "note", 1160, 330, 560, '<div style="font-size:100px;text-align:center;line-height:1">WEATHER<br>BALLOON</div>', s.at("weather"))
+    stick.pose_to(s, f, "present", s.at("balloon.") - .1)
+    stick.say(s, "say", 560, 230, "Nothing to see here!", s.at("balloon.") + .3, size=60)
+    s.ok("say", "bal")
     s.drift()
 
 
 def b03(s):
     s.enter = "wipe"
-    f = stick.figure(s, "fan", 220, 380, pose="point", face="sly", h=540, hat="tinfoil"); s.show(f, 0); stick.bob(s, f, .3, s.dur - .4)
-    c = s.card("file", 760, 260, 960, '<div style="font-size:48px;color:var(--muted)">CASE FILE · 1947</div><div style="font-size:96px;margin:14px 0"><span class="tag">TOP SECRET</span></div><div style="font-size:64px">buried that <b>very night</b></div>', cls="file")
-    s.move_in(c, s.at("truth"))
+    deco.backdrop(s, "board")
+    f = stick.figure(s, "fan", 150, 440, who="theorist", pose="point", face="grin", h=560); stick.pop_in(s, f, .1); stick.blink(s, f); stick.bob(s, f, .5, s.dur - .5)
+    deco.polaroid(s, "p1", 700, 110, 300, deco.ICONS["ufo"], "July 1947", .2, tilt=-4)
+    deco.polaroid(s, "p2", 1420, 130, 300, deco.ICONS["balloon"], "a balloon?", s.at("theorists"), tilt=5)
+    deco.string(s, "str", [(850, 100), (1570, 120)], s.at("claim") , dur=.5)
+    deco.file(s, "file", 860, 600, 800, '<div style="font-size:76px;line-height:1.05">the truth was<br>buried <b>that very night</b></div>', s.at("truth"))
+    deco.stamp(s, "stamp", 1330, 520, "CLASSIFIED", s.at("buried"), size=60, tilt=-8)
+    s.ok("stamp", "str")
     s.drift()
 
 
