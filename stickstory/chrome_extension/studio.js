@@ -1,5 +1,5 @@
 import { MOTIONS, timeline, drawFrame, mixVoiceFile, exportMp4, srt } from "./render.js";
-import { POSES, putBlob, getBlob, clearBlobs, settings, planStoryboard, transcribeWords, generateImage, flowSend, findFlowTab } from "./providers.js";
+import { POSES, putBlob, getBlob, clearBlobs, settings, planStoryboard, transcribeWords, generateImage, flowSend, findFlowTab, ensureFlowAccess } from "./providers.js";
 import { analyse, alignByPauses, alignByWords, splitSentences } from "./align.js";
 
 const $ = id => document.getElementById(id);
@@ -212,7 +212,11 @@ $("previewBtn").onclick = async () => {
 // ------------------------------------------------------------------ pictures
 async function makeImages(idx, force) {
   const s = await settings();
-  if (s.imageProvider !== "gemini" && !(await findFlowTab())) throw new Error("Chưa mở Google Flow (bước 3).");
+  if (s.imageProvider !== "gemini") {
+    const t = await findFlowTab();
+    if (!t) throw new Error("Chưa thấy tab Google Flow (bước 3). Mở Flow trong cùng cửa sổ Chrome này rồi bấm Kiểm tra.");
+    await flowSend({ type: "flow-ping" });   // connects now, so a problem shows before any work starts
+  }
   for (const [n, i] of idx.entries()) {
     if (stopFlag) throw new Error("Đã dừng.");
     const shot = P.shots[i];
@@ -281,7 +285,15 @@ $("openFlow").onclick = async () => { const t = await findFlowTab();
   else await chrome.tabs.create({ url: "https://labs.google/fx/tools/flow" }); };
 $("checkFlow").onclick = async () => {
   $("flowState").textContent = "Đang kết nối với tab Flow…";
-  try { const r = await flowSend({ type: "flow-ping" });
+  try {
+    const tab = await findFlowTab();
+    if (!tab) {
+      const all = (await chrome.tabs.query({})).filter(t => /^https?:/.test(t.url || "")).map(t => `${t.title} — ${t.url}`).slice(0, 8);
+      $("flowState").innerHTML = `<span class="warn">Chưa thấy tab Google Flow trong các tab đang mở:</span><br><span class="small">${all.map(esc).join("<br>") || "(không có tab web nào)"}</span>`;
+      return;
+    }
+    if (!(await ensureFlowAccess(tab))) throw new Error(`Cần cho phép extension truy cập ${new URL(tab.url).host} để điều khiển Flow. Bấm Kiểm tra lại và chọn Cho phép.`);
+    const r = await flowSend({ type: "flow-ping" });
     const where = `<br><span class="small">Tab: ${esc((r.url || "").slice(0, 90))}</span>`;
     $("flowState").innerHTML = (r.ready
       ? `<span class="ok">Đã kết nối Flow, thấy ô nhập prompt${r.button ? " và nút Tạo" : " (chưa thấy nút Tạo: bấm “Dạy vị trí”)"}. Sẵn sàng.</span>`
@@ -289,7 +301,8 @@ $("checkFlow").onclick = async () => {
       : '<span class="warn">Đã kết nối tab Flow nhưng chưa thấy ô nhập prompt. Mở (hoặc tạo) một project trong Flow rồi bấm Kiểm tra lại. Vẫn không được thì bấm “Dạy vị trí”.</span>') + where;
   } catch (e) { $("flowState").innerHTML = `<span class="warn">${esc(e.message)}</span>`; } };
 $("teachFlow").onclick = async () => {
-  const t = await findFlowTab(); if (!t) { $("flowState").innerHTML = '<span class="warn">Chưa mở Google Flow.</span>'; return; }
+  const t = await findFlowTab(); if (!t) { $("flowState").innerHTML = '<span class="warn">Chưa thấy tab Google Flow.</span>'; return; }
+  if (!(await ensureFlowAccess(t))) { $("flowState").innerHTML = '<span class="warn">Cần cho phép extension truy cập trang Flow.</span>'; return; }
   await chrome.tabs.update(t.id, { active: true }); await chrome.windows.update(t.windowId, { focused: true });
   try { await flowSend({ type: "flow-calibrate" }); $("flowState").innerHTML = '<span class="ok">Đã nhớ vị trí ô prompt và nút Tạo.</span>'; }
   catch (e) { $("flowState").innerHTML = `<span class="warn">${esc(e.message)}</span>`; } };

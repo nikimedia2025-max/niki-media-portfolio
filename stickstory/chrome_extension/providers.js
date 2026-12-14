@@ -103,12 +103,21 @@ export function imagePrompt(shot, host) {
 
 const dataUrlToBlob = async u => (await fetch(u)).blob();
 
-const FLOW_URL = /^https:\/\/labs\.google\/.*flow/i;
+const FLOW_URL = /^https:\/\/[^/]*\bgoogle\b[^/]*\/.*flow|^https:\/\/flow\./i;
+const isFlowTab = t => { const u = t.url || t.pendingUrl || "";
+  if (!/^https:/.test(u)) return false;
+  return FLOW_URL.test(u) || /(^|\W)flow(\W|$)/i.test(t.title || ""); };
+/** The Google Flow tab: found by address (labs.google/…/flow…, flow.google…) or by its title ("Google Flow – …"). */
 export async function findFlowTab() {
-  const tabs = (await chrome.tabs.query({ url: "https://labs.google/*" })).filter(t => FLOW_URL.test(t.url || t.pendingUrl || ""));
-  // prefer a tab inside a project, then the most recently used one
-  tabs.sort((a, b) => (/\/project\//.test(b.url) - /\/project\//.test(a.url)) || ((b.lastAccessed || 0) - (a.lastAccessed || 0)));
+  const tabs = (await chrome.tabs.query({})).filter(isFlowTab);
+  tabs.sort((a, b) => (/\/project\//.test(b.url) - /\/project\//.test(a.url)) || (FLOW_URL.test(b.url) - FLOW_URL.test(a.url)) || ((b.lastAccessed || 0) - (a.lastAccessed || 0)));
   return tabs[0] || null;
+}
+/** Ask (once) for access to the site the Flow tab is on, if the extension does not have it yet. Call from a button click. */
+export async function ensureFlowAccess(tab) {
+  const origin = new URL(tab.url).origin + "/*";
+  if (await chrome.permissions.contains({ origins: [origin] })) return true;
+  try { return await chrome.permissions.request({ origins: [origin] }); } catch { return false; }
 }
 async function ping(tabId) {
   try { return await chrome.tabs.sendMessage(tabId, { type: "flow-ping" }, { frameId: 0 }); } catch { return null; }
@@ -117,7 +126,9 @@ async function ping(tabId) {
 async function connect(tab) {
   if (await ping(tab.id)) return;
   try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["flow_content.js"] }); }
-  catch (e) { throw new Error(`Không gắn được vào tab Flow (${e.message}). Tải lại tab Flow (F5) rồi bấm Kiểm tra lại.`); }
+  catch (e) {
+    if (/permission|Cannot access/i.test(e.message)) throw new Error(`Extension chưa được phép truy cập trang Flow (${new URL(tab.url).host}). Bấm “Kiểm tra” và chọn Cho phép (Allow).`);
+    throw new Error(`Không gắn được vào tab Flow (${e.message}). Tải lại tab Flow (F5) rồi bấm Kiểm tra lại.`); }
   for (let i = 0; i < 10 && !(await ping(tab.id)); i++) await new Promise(r => setTimeout(r, 300));
   if (!(await ping(tab.id))) throw new Error("Tab Flow không trả lời. Tải lại tab Flow (F5), chờ trang hiện xong rồi bấm Kiểm tra lại.");
 }

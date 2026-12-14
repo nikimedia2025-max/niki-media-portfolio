@@ -54,9 +54,10 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
 
 ## Không kết nối được Google Flow?
 Bấm **Kiểm tra** và đọc dòng báo bên dưới:
-- **“Chưa thấy tab Google Flow”**: tab Flow phải là trang `labs.google/…/flow…`, mở trong cùng cửa sổ Chrome
+- **“Chưa thấy tab Google Flow”**: extension tìm tab có chữ “Flow” trong địa chỉ hoặc tiêu đề, mở trong cùng Chrome
   (cùng profile) với Studio.
 - **“Đã kết nối nhưng chưa thấy ô nhập prompt”**: anh đang ở trang chủ Flow. Mở hoặc tạo một **project**, rồi bấm
   Kiểm tra lại. Vẫn không được thì bấm **Dạy vị trí**, chuyển sang tab Flow, bấm vào ô prompt rồi bấm nút Tạo.
 - **“Tab Flow không trả lời”**: nhấn F5 trên tab Flow, chờ trang hiện xong, bấm Kiểm tra lại.
 - Sau khi cập nhật extension (bấm ↻ ở `chrome://extensions`), cũng nên F5 tab Flow một lần.
+- Lần đầu bấm **Kiểm tra**, Chrome có thể hỏi cho phép extension truy cập trang Flow: chọn **Cho phép (Allow)**.

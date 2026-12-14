@@ -100,6 +100,9 @@
   async function toData(img) {
     const src = img.currentSrc || img.src;
     if (src.startsWith("data:")) return { data: src };
+    // try to read it here first (same site as Flow), so the studio needs no access to the image server
+    try { const r = await fetch(src, { credentials: "include" }); if (r.ok) { const b = await r.blob();
+      return { data: await new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); }), url: src }; } } catch {}
     if (src.startsWith("blob:")) {
       const b = await (await fetch(src)).blob();
       return { data: await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }) };
