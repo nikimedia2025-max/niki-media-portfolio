@@ -27,6 +27,11 @@
 
 Mọi con số nằm trong `stickstory/style.py` và đổi được trong `config.toml` mục `[style]`.
 
+## Bản extension Chrome và bản web
+
+- `chrome_extension/`: extension Chrome StickStory Studio, vẽ hình bằng Google Flow, giọng ElevenLabs/OpenAI, tự dựng MP4. Xem `chrome_extension/README.md`.
+- `web_artifact/`: bản web chạy trong Claude (Claude vẽ hình vector, xem thử có giọng, xuất MP4 không tiếng).
+
 ## Cài đặt (một lần)
 
 1. Cài **Python 3.11+** (python.org, tick "Add to PATH") và **ffmpeg**

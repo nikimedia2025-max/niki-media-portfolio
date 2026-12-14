@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StickStory Studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header class="top"><div class="wrap head">
+  <h1>StickStory Studio</h1>
+  <p>Kịch bản → Claude chia cảnh → Google Flow vẽ hình → giọng đọc AI → video hoàn chỉnh có hiệu ứng.</p>
+  <button id="openSettings">Cài đặt & API key</button>
+</div></header>
+
+<dialog id="settings">
+  <form method="dialog" id="settingsForm">
+    <h2>Cài đặt</h2>
+    <p class="small">Key chỉ lưu trong trình duyệt trên máy này, được gửi thẳng tới dịch vụ tương ứng.</p>
+    <fieldset><legend>Claude (viết kịch bản, chia cảnh)</legend>
+      <label>Anthropic API key<input type="password" name="anthropicKey" autocomplete="off" placeholder="sk-ant-…"></label>
+    </fieldset>
+    <fieldset><legend>Vẽ hình</legend>
+      <label>Nguồn<select name="imageProvider">
+        <option value="flow">Google Flow (tự động trên tab Flow, tài khoản Google của anh)</option>
+        <option value="gemini">Gemini API (ổn định, cần key)</option></select></label>
+      <label class="check"><input type="checkbox" name="flowAttach" checked> Gửi kèm ảnh nhân vật cho Flow ở cảnh có nhân vật</label>
+      <label>Chờ Flow tối đa (giây)<input type="number" name="flowTimeout" value="240" min="60" max="900"></label>
+      <label>Nghỉ giữa 2 lần tạo trên Flow (giây)<input type="number" name="flowDelay" value="4" min="0" max="120"></label>
+      <label>Gemini API key<input type="password" name="geminiKey" autocomplete="off"></label>
+    </fieldset>
+    <fieldset><legend>Giọng đọc (dịch vụ có giấy phép thương mại)</legend>
+      <label>Dịch vụ<select name="voiceProvider"><option value="elevenlabs">ElevenLabs</option><option value="openai">OpenAI TTS</option></select></label>
+      <label>ElevenLabs API key<input type="password" name="elevenKey" autocomplete="off"></label>
+      <div class="row"><label>Giọng ElevenLabs<select name="elevenVoice" id="elevenVoice"><option value="">(bấm Tải danh sách)</option></select></label>
+        <button type="button" id="loadVoices">Tải danh sách</button></div>
+      <label>Model ElevenLabs<select name="elevenModel"><option value="eleven_flash_v2_5">eleven_flash_v2_5 (có tiếng Việt, nhanh)</option><option value="eleven_v3">eleven_v3 (biểu cảm hơn)</option><option value="eleven_turbo_v2_5">eleven_turbo_v2_5</option></select></label>
+      <label>OpenAI API key<input type="password" name="openaiKey" autocomplete="off"></label>
+      <label>Giọng OpenAI<select name="openaiVoice"><option>alloy</option><option>ash</option><option>ballad</option><option>coral</option><option>echo</option><option>sage</option><option>shimmer</option><option>verse</option></select></label>
+    </fieldset>
+    <div class="row end"><button value="cancel">Đóng</button><button class="main" value="save" id="saveSettings">Lưu</button></div>
+  </form>
+</dialog>
+
+<main class="wrap grid2">
+  <div>
+    <section class="panel">
+      <h2>1. Nhân vật cố định</h2>
+      <div class="hostrow">
+        <img id="hostImg" alt="Ảnh nhân vật">
+        <div>
+          <label>Ảnh mẫu (nền trắng, toàn thân)<input type="file" id="hostFile" accept="image/*"></label>
+          <label>Tên<input type="text" id="hostName" placeholder="Bin"></label>
+        </div>
+      </div>
+      <label>Mô tả ngoại hình (tiếng Anh giúp AI vẽ đúng hơn)<input type="text" id="hostDesc" placeholder="stick figure, big round white head, short red hair…"></label>
+      <label>Tính cách / giọng kể<input type="text" id="hostPersona" placeholder="tò mò, hài hước, thân thiện"></label>
+    </section>
+
+    <section class="panel">
+      <h2>2. Nội dung</h2>
+      <div class="tabs"><button id="modeScript" aria-pressed="true">Tôi có kịch bản</button><button id="modeIdea" aria-pressed="false">Chỉ có ý tưởng</button></div>
+      <textarea id="text" aria-label="Kịch bản hoặc ý tưởng"></textarea>
+      <div class="row" id="ideaOpts" hidden><label>Độ dài (phút)<input type="number" id="minutes" value="5" min="1" max="30"></label></div>
+      <div class="row">
+        <button class="main" id="plan">Claude chia cảnh</button>
+        <label class="filebtn">Nhập storyboard (.json/.zip)<input type="file" id="importSb" accept=".json,.zip" hidden></label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>3. Google Flow</h2>
+      <ol class="small steps">
+        <li>Bấm <b>Mở Google Flow</b>, đăng nhập Google, tạo hoặc mở một project.</li>
+        <li>Chọn chế độ tạo <b>hình ảnh</b>, khung <b>16:9</b>, 1 kết quả mỗi lần nếu có.</li>
+        <li>Bấm <b>Kiểm tra</b>. Nếu báo không tìm thấy ô nhập, bấm <b>Dạy vị trí</b> rồi bấm vào ô prompt và nút Tạo trên Flow.</li>
+      </ol>
+      <div class="row"><button id="openFlow">Mở Google Flow</button><button id="checkFlow">Kiểm tra</button><button id="teachFlow">Dạy vị trí</button></div>
+      <p id="flowState" class="small"></p>
+    </section>
+  </div>
+
+  <div>
+    <section class="panel">
+      <div class="screen"><canvas id="view" width="1280" height="720"></canvas><video id="player" controls hidden></video></div>
+      <div class="row">
+        <button class="main big" id="runAll">▶ Làm tất cả: giọng → hình → video</button>
+      </div>
+      <div class="row">
+        <button id="doVoice">Chỉ đọc giọng</button><button id="doImages">Chỉ tạo hình</button><button id="doRender">Chỉ dựng video</button><button id="stop">■ Dừng</button>
+      </div>
+      <div class="row">
+        <label>Độ phân giải<select id="res"><option value="1920x1080">1080p</option><option value="1280x720">720p</option></select></label>
+        <label class="check"><input type="checkbox" id="subs"> Gắn phụ đề</label>
+        <label>Nhạc nền (tuỳ chọn)<input type="file" id="music" accept="audio/*"></label>
+      </div>
+      <div class="bar"><i id="prog"></i></div>
+      <p id="status" role="status"></p>
+      <div class="row" id="outRow" hidden><button id="saveMp4">Tải video MP4</button><button id="saveSrt">Tải phụ đề SRT</button><button id="saveZip">Tải toàn bộ hình + giọng (.zip)</button></div>
+    </section>
+  </div>
+</main>
+
+<section class="wrap shots">
+  <div class="row spread"><h2 id="sbTitle">Storyboard</h2><span class="small" id="sbInfo"></span></div>
+  <div class="cards" id="cards"><div class="empty">Chưa có cảnh. Nhập kịch bản rồi bấm “Claude chia cảnh”, hoặc nhập storyboard từ bản web StickStory.</div></div>
+</section>
+
+<script src="lib/mp4-muxer.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script type="module" src="studio.js"></script>
+</body>
+</html>
