@@ -22,7 +22,9 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
 1. Mở **Google Flow** trong Chrome (đã đăng nhập) và mở một project, rồi mở Studio ở cạnh phải. Ô **3. Google Flow**
    chỉ hiện **● Đã kết nối Google Flow** khi Flow tạo ảnh được ngay (thấy ô prompt và nút Tạo); nếu chưa, ô hiện
    **○ Chưa kết nối** kèm lý do.
-2. **Kịch bản + giọng đọc**: chọn file giọng (mp3, wav, m4a…), dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
+2. **Kịch bản + giọng đọc**: chọn file giọng: mp3, m4a, wav, ghi âm điện thoại (amr, 3gp), wma, flac, ogg, hoặc cả
+   file video (mp4, mov, mkv: extension tự lấy phần tiếng). Định dạng Chrome không tự đọc được sẽ được chuyển đổi
+   bằng ffmpeg có sẵn trong extension (chạy trên máy, không gửi đi đâu). dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
    nhau một dòng trống.
 3. **Nhân vật**: tải 1 ảnh mẫu (nền trắng, toàn thân), đặt tên, mô tả ngoại hình.
 4. Bấm **▶ Tạo hình + dựng video**. Extension làm hết, không hỏi lại: chia cảnh và canh theo giọng (nếu chưa làm),
@@ -40,7 +42,8 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
 - **Theo khoảng lặng**: extension tìm các chỗ ngừng trong file giọng, ước lượng mỗi câu nằm đâu theo độ dài chữ,
   rồi đặt điểm chuyển cảnh vào chỗ ngừng gần nhất. Hình mới hiện ra ngay trước khi câu mới bắt đầu.
   Đọc rõ, có ngắt nghỉ giữa các câu thì khớp rất tốt.
-- **Theo từng chữ** (ElevenLabs/OpenAI): biết chính xác thời điểm từng chữ, nên khớp đúng câu dù anh đọc liền.
+- **Theo từng chữ** (ElevenLabs/OpenAI): extension nén giọng thành file nhỏ trước khi gửi (19 phút ≈ 3,6 MB), nên
+  không vướng giới hạn 25 MB của OpenAI; biết chính xác thời điểm từng chữ, nên khớp đúng câu dù anh đọc liền.
 
 ## Hiệu ứng tự động (theo video mẫu)
 - Mỗi câu một hình, cắt cứng đúng lúc chuyển câu.

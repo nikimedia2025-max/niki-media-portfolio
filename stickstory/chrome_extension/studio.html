@@ -59,7 +59,7 @@
   <div>
     <section class="panel">
       <h2>1. Kịch bản + giọng đọc</h2>
-      <label>File giọng đọc (mp3, wav, m4a…)<input type="file" id="voiceFile" accept="audio/*,.m4a"></label>
+      <label>File giọng đọc (mp3, m4a, wav, ghi âm điện thoại, hoặc file video)<input type="file" id="voiceFile" accept="audio/*,video/*,.m4a,.aac,.amr,.3gp,.3ga,.wma,.flac,.ogg,.opus,.oga,.caf,.aif,.aiff,.mkv,.mov,.webm"></label>
       <audio id="voicePlayer" controls hidden></audio>
       <p class="small" id="voiceInfo"></p>
       <label for="text">Kịch bản (đúng lời trong file giọng; mỗi đoạn ý cách nhau một dòng trống)</label>
@@ -109,7 +109,7 @@
       <div class="row">
         <label>Độ phân giải<select id="res"><option value="1920x1080">1080p</option><option value="1280x720">720p</option></select></label>
         <label class="check"><input type="checkbox" id="subs"> Gắn phụ đề</label>
-        <label>Nhạc nền (tuỳ chọn)<input type="file" id="music" accept="audio/*"></label>
+        <label>Nhạc nền (tuỳ chọn)<input type="file" id="music" accept="audio/*,video/*,.m4a,.aac,.flac,.ogg,.opus,.wma"></label>
       </div>
       <div class="bar"><i id="prog"></i></div>
       <p id="status" role="status"></p>

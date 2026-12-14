@@ -1,6 +1,7 @@
 import { MOTIONS, timeline, drawFrame, mixVoiceFile, exportMp4, srt } from "./render.js";
 import { POSES, putBlob, getBlob, clearBlobs, settings, planStoryboard, transcribeWords, generateImage, flowSend, findFlowTab, ensureFlowAccess } from "./providers.js";
 import { analyse, alignByPauses, alignByWords, splitSentences } from "./align.js";
+import { decodeAudioFile, compactVoice } from "./audio.js";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -11,7 +12,6 @@ const mmss = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}
 let P = { text: "", title: "", shots: [], voiceName: "", voiceDur: 0, speech: [], host: { name: "", desc: "", ref: "" } };
 let stopFlag = false, working = false, lastVideo = null, voiceBuf = null, musicBuf = null, voiceURL = null;
 const bitmaps = new Map();
-const actx = new AudioContext();
 
 async function load() { const r = await chrome.storage.local.get("project"); if (r.project) P = Object.assign(P, r.project); }
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => chrome.storage.local.set({ project: P }), 300); };
@@ -35,22 +35,37 @@ $("saveSettings").onclick = async () => {
 };
 
 // ------------------------------------------------------------------ voice file
-async function voiceFile() { return getBlob("voicefile"); }
+async function voiceFile() {
+  const b = await getBlob("voicefile");
+  return b && !b.name ? new File([b], P.voiceName || "voice", { type: b.type }) : b;
+}
+let voiceP = null;
 async function loadVoice() {
-  const f = await voiceFile(); if (!f) { voiceBuf = null; return null; }
-  if (!voiceBuf) voiceBuf = await actx.decodeAudioData(await f.arrayBuffer());
-  if (voiceURL) URL.revokeObjectURL(voiceURL);
-  voiceURL = URL.createObjectURL(f); $("voicePlayer").src = voiceURL; $("voicePlayer").hidden = false;
-  $("voiceInfo").textContent = `${P.voiceName} · ${mmss(voiceBuf.duration)}`;
-  return voiceBuf;
+  if (voiceBuf) return voiceBuf;
+  voiceP ||= (async () => {
+    const f = await voiceFile(); if (!f) return null;
+    $("voiceInfo").textContent = `${f.name} · đang đọc…`;
+    const buf = await decodeAudioFile(f, { onStatus: m => status(m) });
+    if (voiceURL) URL.revokeObjectURL(voiceURL);
+    voiceURL = URL.createObjectURL(f);
+    const pl = $("voicePlayer");
+    // a format the player cannot play (amr, wma…): play a small converted copy instead
+    pl.onerror = async () => { pl.onerror = null; try { const c = await compactVoice(buf); URL.revokeObjectURL(voiceURL); voiceURL = URL.createObjectURL(c); pl.src = voiceURL; } catch {} };
+    pl.src = voiceURL; pl.hidden = false;
+    $("voiceInfo").textContent = `${f.name} · ${mmss(buf.duration)}`;
+    voiceBuf = buf; return buf;
+  })();
+  try { return await voiceP; } finally { voiceP = null; }
 }
 $("voiceFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
+  e.target.value = "";
   try {
+    status(`Đang đọc “${f.name}”…`, 0);
     await putBlob("voicefile", f); voiceBuf = null; P.voiceName = f.name; P.words = null;
     const b = await loadVoice(); P.voiceDur = b.duration; save();
-    if (P.shots.length) await align(); else status("Đã nhận file giọng. Dán kịch bản rồi bấm “Chia cảnh + canh theo giọng”.");
-  } catch (err) { fail(new Error("Không đọc được file âm thanh này: " + err.message)); }
+    if (P.shots.length) await align(); else status(`Đã đọc file giọng (${mmss(b.duration)}). Dán kịch bản rồi bấm “Tạo hình + dựng video”.`, 1);
+  } catch (err) { $("voiceInfo").textContent = f.name + " · không đọc được"; fail(err); }
 };
 
 async function align() {
@@ -58,7 +73,8 @@ async function align() {
   const s = await settings(); const a = analyse(buf);
   let ranges;
   if (s.sttProvider && s.sttProvider !== "none") {
-    if (!P.words) { status("Đang nhận diện từng chữ trong file giọng…", .5); P.words = await transcribeWords(s, await voiceFile()); }
+    if (!P.words) { status("Đang nén giọng để gửi nhận diện…", .3); const small = await compactVoice(buf);
+      status(`Đang nhận diện từng chữ (${(small.size / 1048576).toFixed(1)} MB)…`, .5); P.words = await transcribeWords(s, small); }
     ranges = alignByWords(P.shots, P.words, buf.duration);
   } else ranges = alignByPauses(P.shots, a);
   P.shots.forEach((sh, i) => { sh.start = ranges[i].start; sh.end = ranges[i].end; });
@@ -272,7 +288,9 @@ async function makeImagesInner(idx, force) {
 }
 
 // ------------------------------------------------------------------ video
-$("music").onchange = async e => { const f = e.target.files[0]; musicBuf = f ? await actx.decodeAudioData(await f.arrayBuffer()) : null; };
+$("music").onchange = async e => { const f = e.target.files[0];
+  try { musicBuf = f ? await decodeAudioFile(f, { mono: false, onStatus: m => status(m) }) : null; if (f) status(`Đã đọc nhạc nền (${mmss(musicBuf.duration)}).`); }
+  catch (err) { musicBuf = null; e.target.value = ""; fail(err); } };
 
 async function render() {
   const buf = await loadVoice(); if (!buf) throw new Error("Chưa có file giọng đọc.");
