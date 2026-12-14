@@ -21,5 +21,15 @@
   ],
   "engine": "Kokoro-82M (Apache-2.0, miễn phí, chạy trên máy)",
   "name": "am_michael (giọng Mỹ, trầm, đều), tốc độ 0.95"
+ },
+ "look": {
+  "description": "Hoạt hình người que (stick figure), đồ hoạ gần gũi, thân thiện; không khí bí ẩn của chuyện thuyết âm mưu nhưng không u ám, đáng sợ",
+  "material": "Đồ hoạ dựng bằng code: người que SVG chuyển động, chữ, sơ đồ, bản đồ, đồ vật vẽ nét. Không dùng ảnh/video tư liệu có bản quyền."
+ },
+ "publish": {
+  "where": "YouTube (tần suất: chưa rõ). Chủ kênh tự bấm đăng; Claude chuẩn bị file video + phụ đề .srt"
+ },
+ "audio": {
+  "sources": "YouTube Audio Library (nhạc được phép dùng kiếm tiền); chủ kênh bỏ file vào music/ và sfx/"
  }
 }

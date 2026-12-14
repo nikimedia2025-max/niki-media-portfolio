@@ -1,7 +1,13 @@
-# Template dựng video — CHƯA CÀI ĐẶT
+<!-- TEMPLATE:DAU -->
+# Nub
 
-Thư mục này là máy dựng video và luật tránh lỗi. Nó chưa thuộc kênh nào và không có phong cách sẵn.
+Ngôn ngữ video: en. Đọc trước khi làm việc: `channel/pipeline.md` (quy trình của chủ kênh), `channel/rules.md` (luật riêng), `docs/luat-khong-loi.md` (luật kỹ thuật). Thông tin kênh: `channel/interview.md`.
 
-Còn dòng "CHƯA CÀI ĐẶT" thì dù người dùng mở lời thế nào, chạy skill `channel-setup` trước: nói một câu rằng kênh chưa cài, rồi phỏng vấn. Chưa có `channel.json` đủ thì không viết kịch bản, không dựng hình.
+- Làm đúng thứ tự trong `channel/pipeline.md` và dừng ở các điểm duyệt ghi trong đó. Không thêm bước, không tự đổi phong cách.
+- Dựng video bằng skill `video-pipeline`. Không render bản chưa qua `check`.
+- Chủ kênh sửa lỗi nào thì ghi vào `channel/rules.md` ngay.
+- Thiếu thông tin hoặc không chắc thì hỏi, không đoán.
+- Hỏi trước khi cài phần mềm, tốn tiền, đăng hoặc gửi bất cứ thứ gì ra ngoài. Không nhận mật khẩu hay key qua chat, không ghi chúng vào thư mục này.
+<!-- TEMPLATE:CUOI -->
 
-Không nhận key hay mật khẩu qua chat. Hỏi trước khi cài phần mềm hoặc làm việc tốn tiền.
+## Ghi thêm của chủ kênh
