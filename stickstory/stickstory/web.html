@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StickStory – xưởng video hoạt hình</title>
+<style>
+  :root { --ink:#1b1b1b; --paper:#fffdf6; --line:#1b1b1b; --accent:#2a6fe0; --muted:#6b6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#f3f1ea; }
+  header { padding:24px 32px 8px; }
+  h1 { margin:0; font-size:28px; letter-spacing:-.5px; }
+  header p { margin:4px 0 0; color:var(--muted); }
+  main { display:grid; grid-template-columns: minmax(320px, 520px) 1fr; gap:24px; padding:16px 32px 48px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--paper); border:2.5px solid var(--line); border-radius:10px; padding:18px 20px; box-shadow:4px 4px 0 var(--line); margin-bottom:20px; }
+  h2 { margin:0 0 12px; font-size:18px; }
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+  input[type=text], input[type=number], textarea, select { width:100%; padding:9px 10px; border:2px solid #cfcab8; border-radius:6px; font:inherit; background:#fff; }
+  textarea { min-height:180px; resize:vertical; }
+  .row { display:flex; gap:12px; } .row > * { flex:1; }
+  .tabs { display:flex; gap:6px; margin-bottom:6px; }
+  .tabs button { flex:1; padding:8px; border:2px solid var(--line); background:#fff; border-radius:6px; font-weight:600; cursor:pointer; }
+  .tabs button.on { background:var(--ink); color:#fff; }
+  .check { display:flex; align-items:center; gap:8px; margin-top:10px; font-weight:500; }
+  .go { margin-top:16px; width:100%; padding:13px; font-size:17px; font-weight:700; border:2.5px solid var(--line); border-radius:8px; background:#ffd84d; cursor:pointer; box-shadow:3px 3px 0 var(--line); }
+  .go:disabled { opacity:.5; cursor:wait; }
+  .small { font-size:13px; color:var(--muted); }
+  pre { background:#151515; color:#d9f7c5; padding:12px; border-radius:6px; height:260px; overflow:auto; font-size:12.5px; white-space:pre-wrap; margin:0; }
+  video { width:100%; border:2.5px solid var(--line); border-radius:8px; background:#000; }
+  .links a { margin-right:14px; font-weight:600; color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  td, th { border-bottom:1px solid #e2ddcc; padding:6px; vertical-align:top; text-align:left; }
+  .hidden { display:none; }
+  details summary { cursor:pointer; font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>StickStory</h1>
+  <p>Đưa nhân vật + kịch bản (hoặc chỉ một ý tưởng) → AI viết lời, vẽ hình, đọc giọng, dựng video và tạo project CapCut.</p>
+</header>
+<main>
+<div>
+  <section>
+    <h2>1. Nhân vật cố định</h2>
+    <select id="character"></select>
+    <details style="margin-top:12px"><summary>+ Thêm nhân vật mới</summary>
+      <form id="charForm">
+        <label>Tên nhân vật</label><input type="text" name="name" required>
+        <label>Mô tả ngoại hình (tiếng Anh càng tốt, giúp AI vẽ đúng)</label>
+        <input type="text" name="description" placeholder="stick figure, big round head, short red hair, ...">
+        <label>Tính cách / giọng kể</label><input type="text" name="personality" placeholder="tò mò, hài hước, thân thiện">
+        <label>Ảnh mẫu (1–4 ảnh, nền trắng, toàn thân)</label><input type="file" name="images" accept="image/*" multiple required>
+        <button class="go" style="font-size:15px;padding:9px">Lưu nhân vật</button>
+      </form>
+    </details>
+  </section>
+
+  <section>
+    <h2>2. Nội dung</h2>
+    <label>Tên project</label><input type="text" id="project" placeholder="vi-sao-khung-long-khong-thong-minh">
+    <div class="tabs" style="margin-top:12px">
+      <button id="tabScript" class="on" type="button">Tôi có kịch bản</button>
+      <button id="tabTopic" type="button">Chỉ có ý tưởng</button>
+    </div>
+    <textarea id="text" placeholder="Dán kịch bản. Mỗi đoạn ý cách nhau một dòng trống (tool sẽ ngắt nghỉ dài hơn ở đó)."></textarea>
+    <div id="topicOpts" class="hidden">
+      <div class="row">
+        <div><label>Độ dài (phút)</label><input type="number" id="minutes" value="8" min="1" max="30"></div>
+      </div>
+      <label>Ghi chú cho người viết</label><input type="text" id="notes" placeholder="giọng vui, có 3 bí ẩn, kết thúc bằng câu hỏi...">
+    </div>
+    <label class="check" id="polishRow"><input type="checkbox" id="polish"> Cho AI sửa nhẹ câu chữ cho dễ đọc</label>
+  </section>
+
+  <section>
+    <h2>3. AI & dựng</h2>
+    <div class="row">
+      <div><label>AI vẽ hình</label>
+        <select id="image_provider">
+          <option value="gemini">Google Gemini (giữ nhân vật tốt)</option>
+          <option value="openai">OpenAI gpt-image</option>
+          <option value="placeholder">Hình tạm (thử miễn phí)</option>
+        </select></div>
+      <div><label>Giọng đọc AI</label>
+        <select id="voice_provider">
+          <option value="edge">Microsoft Edge TTS (miễn phí)</option>
+          <option value="elevenlabs">ElevenLabs</option>
+          <option value="openai">OpenAI TTS</option>
+          <option value="silent">Không tiếng (thử)</option>
+        </select></div>
+    </div>
+    <label>Giọng</label>
+    <input type="text" id="voice" list="voices" placeholder="vi-VN-NamMinhNeural">
+    <datalist id="voices"><option value="vi-VN-NamMinhNeural"><option value="vi-VN-HoaiMyNeural"></datalist>
+    <p class="small">Edge: vi-VN-NamMinhNeural (nam), vi-VN-HoaiMyNeural (nữ). ElevenLabs: dán voice_id.</p>
+    <label class="check"><input type="checkbox" id="subtitles"> Gắn phụ đề vào video</label>
+    <label class="check"><input type="checkbox" id="review" checked> Cho tôi duyệt storyboard trước khi vẽ hình</label>
+    <button class="go" id="go">Bắt đầu</button>
+  </section>
+</div>
+
+<div>
+  <section id="reviewBox" class="hidden">
+    <h2>Duyệt storyboard</h2>
+    <p class="small">Mỗi dòng là một cảnh (~3–4 giây). Sửa trực tiếp JSON nếu muốn đổi lời, mô tả hình, nhãn hoặc chuyển động (push_in, pull_out, pan_left, pan_right, pan_up, hold, shake).</p>
+    <div style="max-height:320px;overflow:auto"><table id="sbTable"></table></div>
+    <details style="margin-top:10px"><summary>Sửa JSON</summary><textarea id="sbJson" style="min-height:260px;font-family:monospace;font-size:12px"></textarea></details>
+    <button class="go" id="continue">Duyệt xong → vẽ hình, đọc giọng, dựng video</button>
+  </section>
+
+  <section>
+    <h2>Tiến trình</h2>
+    <pre id="log">Chưa chạy.</pre>
+  </section>
+
+  <section id="resultBox" class="hidden">
+    <h2>Kết quả</h2>
+    <video id="player" controls></video>
+    <p class="links" id="links"></p>
+    <p class="small">Project CapCut được ghi thẳng vào thư mục nháp của CapCut (nếu tìm thấy) – mở CapCut là thấy. Nếu không, xem thư mục <code>output/capcut_drafts</code>.</p>
+  </section>
+</div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let mode = "script", job = null;
+
+async function loadChars(select) {
+  const list = await (await fetch("/api/characters")).json();
+  $("character").innerHTML = list.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  if (select) $("character").value = select;
+}
+loadChars();
+
+$("tabScript").onclick = () => setMode("script");
+$("tabTopic").onclick = () => setMode("topic");
+function setMode(m) {
+  mode = m;
+  $("tabScript").classList.toggle("on", m === "script");
+  $("tabTopic").classList.toggle("on", m === "topic");
+  $("topicOpts").classList.toggle("hidden", m !== "topic");
+  $("polishRow").classList.toggle("hidden", m !== "script");
+  $("text").placeholder = m === "script"
+    ? "Dán kịch bản. Mỗi đoạn ý cách nhau một dòng trống (tool sẽ ngắt nghỉ dài hơn ở đó)."
+    : "Ví dụ: Nếu khủng long thống trị 165 triệu năm, tại sao chúng không trở nên thông minh?";
+}
+
+$("charForm").onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch("/api/characters", { method: "POST", body: new FormData(e.target) });
+  const j = await r.json();
+  if (j.error) return alert(j.error);
+  e.target.reset();
+  loadChars(j.id);
+};
+
+function payload(extra) {
+  return Object.assign({
+    project: $("project").value || "video", character: $("character").value, mode,
+    text: $("text").value, minutes: $("minutes").value, notes: $("notes").value,
+    polish: $("polish").checked, image_provider: $("image_provider").value,
+    voice_provider: $("voice_provider").value, voice: $("voice").value,
+    subtitles: $("subtitles").checked, review: $("review").checked,
+  }, extra || {});
+}
+
+async function start(body) {
+  if (!body.storyboard && !body.text.trim()) return alert("Hãy nhập kịch bản hoặc ý tưởng.");
+  $("go").disabled = $("continue").disabled = true;
+  $("resultBox").classList.add("hidden");
+  const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  job = (await r.json()).job;
+  poll();
+}
+$("go").onclick = () => start(payload());
+$("continue").onclick = () => {
+  try { JSON.parse($("sbJson").value); } catch (e) { return alert("JSON storyboard bị lỗi: " + e.message); }
+  start(payload({ storyboard: $("sbJson").value, review: false }));
+};
+
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function showStoryboard(text) {
+  const sb = JSON.parse(text);
+  $("sbJson").value = JSON.stringify(sb, null, 1);
+  $("sbTable").innerHTML = "<tr><th>#</th><th>Lời</th><th>Hình</th><th>Nhãn / chuyển động</th></tr>" +
+    sb.shots.map(s => `<tr><td>${s.id}</td><td>${esc(s.narration)}</td><td><b>${s.type}</b> ${esc(s.image_prompt)}</td><td>${esc(s.label || "")}<br><i>${s.motion}</i>${s.paragraph_end ? " ⏸" : ""}</td></tr>`).join("");
+  $("reviewBox").classList.remove("hidden");
+}
+
+async function poll() {
+  const j = await (await fetch("/api/job/" + job)).json();
+  $("log").textContent = j.log.join("\n") || "Đang chạy…";
+  $("log").scrollTop = 1e9;
+  if (!j.done) return setTimeout(poll, 1500);
+  $("go").disabled = $("continue").disabled = false;
+  if (j.error) { $("log").textContent += "\n\nLỖI: " + j.error; return; }
+  if (j.stage === "plan" && j.storyboard) { showStoryboard(j.storyboard); return; }
+  $("reviewBox").classList.add("hidden");
+  if (j.video) {
+    const base = "/files/" + j.project + "/output/";
+    $("player").src = base + "final.mp4?t=" + Date.now();
+    $("links").innerHTML = `<a href="${base}final.mp4" download>Tải video MP4</a><a href="${base}subtitles.srt" download>Phụ đề SRT</a><a href="${base}narration.wav" download>Giọng đọc WAV</a>`;
+    $("resultBox").classList.remove("hidden");
+  }
+}
+</script>
+</body>
+</html>

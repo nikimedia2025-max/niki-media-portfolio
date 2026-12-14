@@ -1,0 +1,6 @@
+.env
+config.toml
+projects/
+__pycache__/
+*.pyc
+.venv/

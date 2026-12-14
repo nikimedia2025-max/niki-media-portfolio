@@ -1,0 +1,103 @@
+{
+ "title": "Demo",
+ "language": "vi",
+ "host": "narrator",
+ "shots": [
+  {
+   "id": 1,
+   "narration": "Con người mất chưa tới mười nghìn năm để đi từ cái cuốc đá lên tới Mặt Trăng.",
+   "type": "scene",
+   "image_prompt": "stick figure astronaut planting a white flag on the grey moon surface next to a lunar lander, black starry sky",
+   "host_in_shot": false,
+   "pose": "",
+   "label": "",
+   "motion": "push_in",
+   "paragraph_end": false,
+   "reuse_previous_image": false
+  },
+  {
+   "id": 2,
+   "narration": "Còn khủng long thì có tới một trăm sáu mươi lăm triệu năm.",
+   "type": "scene",
+   "image_prompt": "a long-necked sauropod and a T-rex standing in a green prehistoric valley with pine trees",
+   "host_in_shot": false,
+   "pose": "",
+   "label": "165 TRIỆU NĂM",
+   "motion": "push_in",
+   "paragraph_end": false,
+   "reuse_previous_image": false
+  },
+  {
+   "id": 3,
+   "narration": "Vậy mà chúng chưa từng xây nổi một túp lều.",
+   "type": "diagram",
+   "image_prompt": "three simple icons side by side on white: a small stone hut, a campfire, a wooden wheel",
+   "host_in_shot": false,
+   "pose": "",
+   "label": "",
+   "motion": "hold",
+   "paragraph_end": true,
+   "reuse_previous_image": false
+  },
+  {
+   "id": 4,
+   "narration": "Nhưng khoan đã... có thật là chúng ngốc không?",
+   "type": "narrator",
+   "image_prompt": "the host thinking, hand on chin, one eyebrow raised",
+   "host_in_shot": true,
+   "pose": "thinking, hand on chin",
+   "label": "",
+   "motion": "push_in",
+   "paragraph_end": false,
+   "reuse_previous_image": false
+  },
+  {
+   "id": 5,
+   "narration": "Sáu mươi sáu triệu năm trước, một thiên thạch lao xuống Trái Đất.",
+   "type": "space",
+   "image_prompt": "a flaming asteroid heading toward planet Earth seen from space",
+   "host_in_shot": false,
+   "pose": "",
+   "label": "66 TRIỆU NĂM TRƯỚC",
+   "motion": "push_in",
+   "paragraph_end": false,
+   "reuse_previous_image": false
+  },
+  {
+   "id": 6,
+   "narration": "Và mọi thứ thay đổi chỉ trong một buổi chiều.",
+   "type": "scene",
+   "image_prompt": "a panicked green T-rex and a scared brontosaurus under a red sky as a fireball streaks overhead",
+   "host_in_shot": false,
+   "pose": "",
+   "label": "",
+   "motion": "shake",
+   "paragraph_end": true,
+   "reuse_previous_image": false
+  },
+  {
+   "id": 7,
+   "narration": "Câu trả lời, hóa ra, nằm ngay trên đầu chúng ta.",
+   "type": "scene",
+   "image_prompt": "colorful birds flying over the curved Earth under a blue sky with puffy clouds",
+   "host_in_shot": false,
+   "pose": "",
+   "label": "",
+   "motion": "pan_right",
+   "paragraph_end": false,
+   "reuse_previous_image": false
+  },
+  {
+   "id": 8,
+   "narration": "Hẹn gặp lại các bạn ở video sau nhé!",
+   "type": "narrator",
+   "image_prompt": "the host smiling and waving goodbye",
+   "host_in_shot": true,
+   "pose": "smiling, waving",
+   "label": "",
+   "motion": "pull_out",
+   "paragraph_end": true,
+   "reuse_previous_image": false
+  }
+ ]
+}
