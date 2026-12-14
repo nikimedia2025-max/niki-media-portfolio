@@ -12,6 +12,13 @@
  },
  "promise": "Kể chuyện cuốn: không khí bí ẩn, kể như phim tài liệu khiến người xem muốn xem tập tiếp",
  "voice": {
-  "mode": "command"
+  "mode": "command",
+  "command": [
+   ".venv/bin/python",
+   "tools/tts_kokoro.py",
+   "{text}",
+   "{out}"
+  ],
+  "engine": "Kokoro-82M (Apache-2.0, miễn phí, chạy trên máy)"
  }
 }

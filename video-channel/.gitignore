@@ -12,3 +12,5 @@ music/*
 sfx/*
 !music/.gitkeep
 !sfx/.gitkeep
+tools/kokoro/*.onnx
+tools/kokoro/*.bin
