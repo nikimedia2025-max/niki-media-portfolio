@@ -1,0 +1,31 @@
+{
+ "_": "Câu hỏi phỏng vấn. Không có đáp án mẫu về phong cách: mọi thứ là của chủ kênh. key → vị trí trong channel.json. required = phải có mới cài được.",
+ "groups": [
+  {"name": "1. Kênh", "questions": [
+   {"key": "name", "ask": "Kênh tên gì?", "required": true},
+   {"key": "language", "ask": "Video nói tiếng gì? (mã 2 chữ: vi, en, ja…)", "required": true},
+   {"key": "audience", "ask": "Ai xem? Họ đang gặp chuyện gì khi bấm vào video?", "required": true},
+   {"key": "promise", "ask": "Xem xong một tập, người xem có được gì mà kênh khác không cho?", "required": true},
+   {"key": "formats", "ask": "Làm video dài (16:9), video ngắn (9:16), hay cả hai? Mỗi loại dài bao nhiêu?", "required": true}]},
+  {"name": "2. Quy trình của bạn", "questions": [
+   {"key": "workflow.steps", "ask": "Kể từng bước bạn đang làm (hoặc muốn làm) một video, từ ý tưởng tới lúc đăng.", "required": true},
+   {"key": "workflow.claude_does", "ask": "Trong các bước đó, bước nào giao Claude, bước nào bạn tự làm?", "required": true},
+   {"key": "workflow.approvals", "ask": "Dừng lại chờ bạn duyệt ở những điểm nào?", "required": true},
+   {"key": "workflow.tools", "ask": "Đang dùng công cụ, phần mềm, dịch vụ nào? Mỗi cái dùng cho việc gì?"},
+   {"key": "workflow.research", "ask": "Lấy đề tài và thông tin từ đâu? Một thông tin phải kiểm thế nào mới được dùng?"}]},
+  {"name": "3. Giọng và âm thanh", "questions": [
+   {"key": "voice.mode", "ask": "Giọng đọc đến từ đâu?", "required": true, "choices": {"files": "Bạn thu hoặc tạo giọng ở công cụ của bạn, đưa file vào thư mục tập", "command": "Có một lệnh trên máy tự tạo file giọng từ chữ", "none": "Video không có lời đọc, chỉ chữ trên hình"}},
+   {"key": "voice.command", "ask": "Lệnh đó là gì? Dùng {text} cho file chứa lời, {out} cho file âm thanh phải tạo.", "required": true, "if": {"voice.mode": "command"}, "type": "list"},
+   {"key": "audio.sources", "ask": "Nhạc và tiếng động lấy ở đâu, có quyền dùng cho video kiếm tiền không?"}]},
+  {"name": "4. Hình", "questions": [
+   {"key": "look.description", "ask": "Kênh trông như thế nào? Tả bằng lời, hoặc gửi ảnh/video/link mẫu bạn thích và nói rõ thích điểm gì.", "required": true},
+   {"key": "look.assets", "ask": "Đã có sẵn logo, màu, font, nhân vật, mẫu thiết kế nào chưa? File để ở đâu?"},
+   {"key": "look.never", "ask": "Thứ gì tuyệt đối không được xuất hiện?"},
+   {"key": "look.material", "ask": "Hình chủ yếu là gì: tự quay, ảnh/video tư liệu, màn hình máy, đồ hoạ dựng bằng code? Nguồn nào được phép dùng?", "required": true}]},
+  {"name": "5. Luật riêng và đăng", "questions": [
+   {"key": "rules.past_mistakes", "ask": "Những lỗi nào từng làm bạn phải sửa đi sửa lại?"},
+   {"key": "rules.must", "ask": "Điều gì video nào cũng bắt buộc phải có?"},
+   {"key": "publish.where", "ask": "Đăng ở đâu, bao lâu một video, ai bấm đăng?", "required": true},
+   {"key": "publish.package", "ask": "Khi đăng cần chuẩn bị những gì (tiêu đề, mô tả, ảnh bìa, phụ đề…)? Theo mẫu nào của bạn?"}]}
+ ]
+}

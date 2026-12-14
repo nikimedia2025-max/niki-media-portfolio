@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.DS_Store
+.env
+.env.*
+episodes/*/_build/
+episodes/*/final/
+episodes/*/review/
+episodes/*/media/
+episodes/*/voice/
+music/*
+sfx/*
+!music/.gitkeep
+!sfx/.gitkeep
