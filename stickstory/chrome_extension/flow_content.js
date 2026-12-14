@@ -6,12 +6,20 @@
 // prompt box and the Generate button by itself; if that fails, "Dạy vị trí" in the
 // studio lets you click them once and the positions are remembered.
 (() => {
-  if (window.__stickstoryFlow) return;
-  window.__stickstoryFlow = true;
+  // A reloaded extension leaves an orphaned copy behind; replace it instead of returning early.
+  try { window.__stickstoryFlowOff?.(); } catch {}
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
     return r.width > 4 && r.height > 4 && s.visibility !== "hidden" && s.display !== "none"; };
+
+  // querySelectorAll that also looks inside open shadow roots (Flow uses web components in places)
+  function deepAll(sel, root = document) {
+    const out = [...root.querySelectorAll(sel)];
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) out.push(...deepAll(sel, el.shadowRoot));
+    return out;
+  }
+  const deepOne = sel => { try { return document.querySelector(sel) || deepAll(sel)[0] || null; } catch { return null; } };
 
   // ---------------------------------------------------------- remembered selectors
   async function saved() { return (await chrome.storage.local.get("flowSelectors")).flowSelectors || {}; }
@@ -35,8 +43,8 @@
   // ---------------------------------------------------------- finding things
   async function promptBox() {
     const s = await saved();
-    if (s.prompt) { const el = document.querySelector(s.prompt); if (visible(el)) return el; }
-    const cands = [...document.querySelectorAll('textarea, [contenteditable="true"], [role="textbox"]')].filter(visible);
+    if (s.prompt) { const el = deepOne(s.prompt); if (visible(el)) return el; }
+    const cands = deepAll('textarea, [contenteditable="true"], [contenteditable="plaintext-only"], [role="textbox"]').filter(visible);
     cands.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height);
     return cands[0] || null;
   }
@@ -44,8 +52,8 @@
   const GEN = /(generate|create|send|submit|tạo|gửi|arrow_forward|arrow_upward|spark)/i;
   async function generateButton(box) {
     const s = await saved();
-    if (s.button) { const el = document.querySelector(s.button); if (visible(el)) return el; }
-    const btns = [...document.querySelectorAll("button, [role=button]")].filter(b => visible(b) && !b.disabled && b.getAttribute("aria-disabled") !== "true");
+    if (s.button) { const el = deepOne(s.button); if (visible(el)) return el; }
+    const btns = deepAll("button, [role=button]").filter(b => visible(b) && !b.disabled && b.getAttribute("aria-disabled") !== "true");
     const label = b => [b.getAttribute("aria-label"), b.title, b.textContent].join(" ");
     const named = btns.filter(b => GEN.test(label(b)));
     if (!box) return named[0] || null;
@@ -72,8 +80,8 @@
   async function attach(refs) {
     // Flow's "add image / ingredient" control is a file input; we hand it the character picture.
     const s = await saved();
-    let input = s.file ? document.querySelector(s.file) : null;
-    if (!input) input = [...document.querySelectorAll('input[type="file"]')].find(i => !i.accept || /image/.test(i.accept));
+    let input = s.file ? deepOne(s.file) : null;
+    if (!input) input = deepAll('input[type="file"]').find(i => !i.accept || /image/.test(i.accept));
     if (!input) return false;
     const dt = new DataTransfer();
     for (const [i, url] of refs.entries()) {
@@ -87,7 +95,7 @@
     return true;
   }
 
-  const bigImages = () => [...document.querySelectorAll("img")].filter(i => i.complete && i.naturalWidth >= 400 && i.naturalHeight >= 220 && visible(i));
+  const bigImages = () => deepAll("img").filter(i => i.complete && i.naturalWidth >= 400 && i.naturalHeight >= 220 && visible(i));
 
   async function toData(img) {
     const src = img.currentSrc || img.src;
@@ -156,16 +164,19 @@
   }
 
   // ---------------------------------------------------------- messages from the studio
-  chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  const onMsg = (msg, _sender, reply) => {
     if (!msg || !String(msg.type).startsWith("flow-")) return;
     (async () => {
       try {
-        if (msg.type === "flow-ping") return reply({ ok: true, ready: !!(await promptBox()), url: location.href });
+        if (msg.type === "flow-ping") { const box = await promptBox();
+          return reply({ ok: true, ready: !!box, url: location.href, button: !!(await generateButton(box)), signedOut: /accounts\.google|sign in|đăng nhập/i.test(document.title) }); }
         if (msg.type === "flow-calibrate") return reply({ ok: true, selectors: await calibrate() });
         if (msg.type === "flow-generate") return reply({ ok: true, ...(await generate(msg)) });
         reply({ ok: false, error: "unknown message" });
       } catch (e) { reply({ ok: false, error: e.message || String(e) }); }
     })();
     return true;
-  });
+  };
+  chrome.runtime.onMessage.addListener(onMsg);
+  window.__stickstoryFlowOff = () => chrome.runtime.onMessage.removeListener(onMsg);
 })();

@@ -103,15 +103,32 @@ export function imagePrompt(shot, host) {
 
 const dataUrlToBlob = async u => (await fetch(u)).blob();
 
+const FLOW_URL = /^https:\/\/labs\.google\/.*flow/i;
 export async function findFlowTab() {
-  const tabs = await chrome.tabs.query({ url: "https://labs.google/fx/*" });
-  return tabs.find(t => /flow/i.test(t.url)) || tabs[0] || null;
+  const tabs = (await chrome.tabs.query({ url: "https://labs.google/*" })).filter(t => FLOW_URL.test(t.url || t.pendingUrl || ""));
+  // prefer a tab inside a project, then the most recently used one
+  tabs.sort((a, b) => (/\/project\//.test(b.url) - /\/project\//.test(a.url)) || ((b.lastAccessed || 0) - (a.lastAccessed || 0)));
+  return tabs[0] || null;
+}
+async function ping(tabId) {
+  try { return await chrome.tabs.sendMessage(tabId, { type: "flow-ping" }, { frameId: 0 }); } catch { return null; }
+}
+/** Makes sure the helper script runs in the Flow tab (a tab opened before the extension was installed or reloaded has none). */
+async function connect(tab) {
+  if (await ping(tab.id)) return;
+  try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["flow_content.js"] }); }
+  catch (e) { throw new Error(`Không gắn được vào tab Flow (${e.message}). Tải lại tab Flow (F5) rồi bấm Kiểm tra lại.`); }
+  for (let i = 0; i < 10 && !(await ping(tab.id)); i++) await new Promise(r => setTimeout(r, 300));
+  if (!(await ping(tab.id))) throw new Error("Tab Flow không trả lời. Tải lại tab Flow (F5), chờ trang hiện xong rồi bấm Kiểm tra lại.");
 }
 export async function flowSend(msg) {
   const tab = await findFlowTab();
-  if (!tab) throw new Error("Chưa mở Google Flow. Bấm “Mở Google Flow”, đăng nhập và mở một project ở chế độ tạo hình ảnh.");
-  try { return await chrome.tabs.sendMessage(tab.id, msg); }
-  catch { throw new Error("Không nói chuyện được với tab Flow. Tải lại tab Flow (F5) rồi thử lại."); }
+  if (!tab) throw new Error("Chưa thấy tab Google Flow. Bấm “Mở Google Flow”, đăng nhập và mở một project ở chế độ tạo hình ảnh.");
+  if (tab.status === "loading") await new Promise(r => setTimeout(r, 1500));
+  await connect(tab);
+  const res = await chrome.tabs.sendMessage(tab.id, msg, { frameId: 0 });
+  if (res && typeof res === "object") res.url ||= tab.url;
+  return res;
 }
 
 export async function generateImage(s, shot, host) {

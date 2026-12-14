@@ -51,3 +51,12 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
   trong Cài đặt và thêm nhân vật làm “ingredient” trong project Flow bằng tay.
 - Video: H.264 + AAC (Chrome trên Windows/Mac). Nếu máy không mã hoá được AAC, âm thanh dùng Opus.
 - Muốn chỉnh tiếp trong CapCut: kéo MP4 + file SRT vào CapCut, hoặc **Tải toàn bộ hình (.zip)**.
+
+## Không kết nối được Google Flow?
+Bấm **Kiểm tra** và đọc dòng báo bên dưới:
+- **“Chưa thấy tab Google Flow”**: tab Flow phải là trang `labs.google/…/flow…`, mở trong cùng cửa sổ Chrome
+  (cùng profile) với Studio.
+- **“Đã kết nối nhưng chưa thấy ô nhập prompt”**: anh đang ở trang chủ Flow. Mở hoặc tạo một **project**, rồi bấm
+  Kiểm tra lại. Vẫn không được thì bấm **Dạy vị trí**, chuyển sang tab Flow, bấm vào ô prompt rồi bấm nút Tạo.
+- **“Tab Flow không trả lời”**: nhấn F5 trên tab Flow, chờ trang hiện xong, bấm Kiểm tra lại.
+- Sau khi cập nhật extension (bấm ↻ ở `chrome://extensions`), cũng nên F5 tab Flow một lần.

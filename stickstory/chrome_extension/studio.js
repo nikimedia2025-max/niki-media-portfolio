@@ -280,8 +280,13 @@ $("openFlow").onclick = async () => { const t = await findFlowTab();
   if (t) { await chrome.tabs.update(t.id, { active: true }); await chrome.windows.update(t.windowId, { focused: true }); }
   else await chrome.tabs.create({ url: "https://labs.google/fx/tools/flow" }); };
 $("checkFlow").onclick = async () => {
+  $("flowState").textContent = "Đang kết nối với tab Flow…";
   try { const r = await flowSend({ type: "flow-ping" });
-    $("flowState").innerHTML = r.ready ? '<span class="ok">Đã thấy ô nhập prompt trên Flow. Sẵn sàng.</span>' : '<span class="warn">Tab Flow đang mở nhưng chưa thấy ô nhập prompt. Mở một project, hoặc bấm “Dạy vị trí”.</span>';
+    const where = `<br><span class="small">Tab: ${esc((r.url || "").slice(0, 90))}</span>`;
+    $("flowState").innerHTML = (r.ready
+      ? `<span class="ok">Đã kết nối Flow, thấy ô nhập prompt${r.button ? " và nút Tạo" : " (chưa thấy nút Tạo: bấm “Dạy vị trí”)"}. Sẵn sàng.</span>`
+      : r.signedOut ? '<span class="warn">Đã kết nối nhưng Flow đang ở trang đăng nhập. Đăng nhập Google rồi mở một project.</span>'
+      : '<span class="warn">Đã kết nối tab Flow nhưng chưa thấy ô nhập prompt. Mở (hoặc tạo) một project trong Flow rồi bấm Kiểm tra lại. Vẫn không được thì bấm “Dạy vị trí”.</span>') + where;
   } catch (e) { $("flowState").innerHTML = `<span class="warn">${esc(e.message)}</span>`; } };
 $("teachFlow").onclick = async () => {
   const t = await findFlowTab(); if (!t) { $("flowState").innerHTML = '<span class="warn">Chưa mở Google Flow.</span>'; return; }
