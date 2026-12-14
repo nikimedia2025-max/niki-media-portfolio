@@ -50,8 +50,6 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}.row>*{flex:1 1 150px}.row.end{justify-content:flex-end}.row.end>*{flex:0 0 auto}.spread{justify-content:space-between;align-items:center}.spread>*{flex:0 1 auto}
 .check{display:flex;gap:8px;align-items:center;font-weight:500;color:var(--ink)}.check input{width:18px;height:18px;accent-color:var(--jade)}
 .small{font-size:12.5px;color:var(--soft)}.steps{margin:4px 0 0;padding-left:20px}
-.hostrow{display:flex;gap:12px;align-items:center}.hostrow>div{flex:1}
-#hostImg{width:110px;height:110px;object-fit:contain;border:1.5px solid var(--edge);border-radius:14px;background:#fff}
 
 /* preview */
 .screen{border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--edge);box-shadow:inset 0 0 0 1px rgba(0,0,0,.02)}
@@ -111,3 +109,41 @@ fieldset{border:1px solid var(--edge);border-radius:12px;margin:12px 0;padding:6
   .top button{padding:4px 9px;min-height:32px;font-size:12.5px}
   .shots{padding:6px 8px 30px}
 }
+
+/* file chips (voice, music) */
+.flabel{display:block;font-weight:600;font-size:12.5px;margin:10px 0 4px;color:var(--soft)}
+.addfile{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1.5px dashed color-mix(in srgb,var(--jade) 55%,var(--edge));border-radius:12px;
+  padding:12px 14px;background:var(--tint);color:var(--jade-d);font-weight:700;font-size:13.5px;cursor:pointer;margin:0;transition:background .15s}
+.addfile:hover{background:color-mix(in srgb,var(--jade) 16%,var(--card))}
+.addfile .small{font-weight:500}
+.addfile.slim{padding:8px 12px}
+.fchip{display:flex;align-items:center;gap:8px;border:1px solid var(--edge);border-radius:12px;padding:6px 6px 6px 12px;background:var(--card);box-shadow:var(--shadow)}
+.fico{font-size:16px}
+.fname{flex:1;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini{min-height:30px;padding:0 10px;font-size:12.5px;border-radius:8px;display:inline-flex;align-items:center;margin:0;border:1.5px solid var(--edge);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.mini:hover{border-color:var(--jade);color:var(--jade-d)}
+.mini.x{width:30px;padding:0;color:var(--soft)}.mini.x:hover{border-color:var(--bad);color:var(--bad)}
+#voicePlayer{width:100%;margin-top:8px;height:36px}
+.musicbox{flex:1 1 100%}
+
+/* cast */
+.cast{display:grid;gap:8px}
+.char{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--edge);border-radius:12px;padding:6px 8px;background:var(--card)}
+.char.main{border-color:color-mix(in srgb,var(--jade) 60%,transparent);background:linear-gradient(90deg,var(--tint),var(--card) 60%)}
+.cthumb{width:52px;height:52px;border-radius:10px;overflow:hidden;border:1px solid var(--edge);background:#fff;cursor:pointer;margin:0;display:grid;place-items:center;position:relative}
+.cthumb img{width:100%;height:100%;object-fit:contain}
+.cthumb:hover::after{content:"Đổi";position:absolute;inset:auto 0 0 0;background:rgba(10,111,99,.85);color:#fff;font-size:10.5px;text-align:center}
+.cfields{display:grid;gap:4px}
+.cfields input{margin:0;padding:5px 8px;font-size:13px;border-radius:8px}
+.cfields .cname{font-weight:700}
+.cacts{display:flex;flex-direction:column;gap:4px}
+.cacts button{min-height:26px;width:28px;padding:0;font-size:13px;border-radius:8px}
+.star[aria-pressed=true]{background:var(--grad);color:#fff;border:0}
+.addchar{width:100%;margin-top:8px;border-style:dashed;color:var(--jade-d);background:var(--tint)}
+.hint{margin:6px 0 0}
+
+/* character toggles on a shot card */
+.pills{display:flex;flex-wrap:wrap;gap:5px}
+.pill{min-height:26px;padding:0 9px;font-size:12px;border-radius:999px;border:1.5px solid var(--edge);background:var(--card);color:var(--soft);display:inline-flex;align-items:center;gap:5px}
+.pill img{width:16px;height:16px;border-radius:50%;object-fit:cover;background:#fff}
+.pill[aria-pressed=true]{background:var(--tint);border-color:var(--jade);color:var(--jade-d)}

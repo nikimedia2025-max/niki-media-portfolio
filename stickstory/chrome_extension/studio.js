@@ -9,12 +9,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const mmss = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
 // ------------------------------------------------------------------ project state
-let P = { text: "", title: "", shots: [], voiceName: "", voiceDur: 0, speech: [], host: { name: "", desc: "", ref: "" } };
+let P = { text: "", title: "", shots: [], voiceName: "", voiceDur: 0, speech: [], musicName: "", cast: [], mainId: "" };
 let stopFlag = false, working = false, lastVideo = null, voiceBuf = null, musicBuf = null, voiceURL = null;
 const bitmaps = new Map();
 
-async function load() { const r = await chrome.storage.local.get("project"); if (r.project) P = Object.assign(P, r.project); }
-let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => chrome.storage.local.set({ project: P }), 300); };
+async function load() {
+  const r = await chrome.storage.local.get("project"); if (r.project) P = Object.assign(P, r.project);
+  // older projects had a single "host"
+  if ((!P.cast || !P.cast.length) && P.host && (P.host.name || P.host.ref)) { P.cast = [{ id: "c1", name: P.host.name, desc: P.host.desc, ref: P.host.ref }]; P.mainId = "c1"; }
+  delete P.host; P.cast ||= [];
+  if (!P.cast.length) { P.cast = [{ id: "c1", name: "", desc: "", ref: "" }]; P.mainId = "c1"; }
+  if (!P.cast.some(c => c.id === P.mainId)) P.mainId = P.cast[0].id;
+  for (const sh of P.shots) if (!Array.isArray(sh.cast)) sh.cast = sh.host_in_shot ? [P.mainId] : [];
+}
+let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(flush, 300); };
+function flush() { clearTimeout(saveT); saveT = null; return chrome.storage.local.set({ project: P }); }
+addEventListener("pagehide", () => saveT && flush());
+document.addEventListener("visibilitychange", () => document.hidden && saveT && flush());
 
 function status(msg, p, err) { $("status").textContent = msg; $("status").className = err ? "err" : ""; if (p != null) $("prog").style.width = Math.round(p * 100) + "%"; }
 const fail = e => status("Lỗi: " + (e?.message || e), null, true);
@@ -44,7 +55,7 @@ async function loadVoice() {
   if (voiceBuf) return voiceBuf;
   voiceP ||= (async () => {
     const f = await voiceFile(); if (!f) return null;
-    $("voiceInfo").textContent = `${f.name} · đang đọc…`;
+    showVoiceChip(true); $("voiceInfo").textContent = `${f.name} · đang đọc…`;
     const buf = await decodeAudioFile(f, { onStatus: m => status(m) });
     if (voiceURL) URL.revokeObjectURL(voiceURL);
     voiceURL = URL.createObjectURL(f);
@@ -52,7 +63,7 @@ async function loadVoice() {
     // a format the player cannot play (amr, wma…): play a small converted copy instead
     pl.onerror = async () => { pl.onerror = null; try { const c = await compactVoice(buf); URL.revokeObjectURL(voiceURL); voiceURL = URL.createObjectURL(c); pl.src = voiceURL; } catch {} };
     pl.src = voiceURL; pl.hidden = false;
-    $("voiceInfo").textContent = `${f.name} · ${mmss(buf.duration)}`;
+    $("voiceInfo").textContent = `${f.name} · ${mmss(buf.duration)}`; $("voiceInfo").title = f.name;
     voiceBuf = buf; return buf;
   })();
   try { return await voiceP; } finally { voiceP = null; }
@@ -66,6 +77,18 @@ $("voiceFile").onchange = async e => {
     const b = await loadVoice(); P.voiceDur = b.duration; save();
     if (P.shots.length) await align(); else status(`Đã đọc file giọng (${mmss(b.duration)}). Dán kịch bản rồi bấm “Tạo hình + dựng video”.`, 1);
   } catch (err) { $("voiceInfo").textContent = f.name + " · không đọc được"; fail(err); }
+};
+
+function showVoiceChip(on) { $("voiceChip").hidden = !on; $("voiceAdd").hidden = on; if (!on) $("voicePlayer").hidden = true; }
+$("voiceDel").onclick = async () => {
+  if (working) return;
+  $("voicePlayer").pause(); $("voicePlayer").removeAttribute("src"); $("voicePlayer").load();
+  if (voiceURL) URL.revokeObjectURL(voiceURL); voiceURL = null;
+  await clearBlobs("voicefile"); voiceBuf = null;
+  P.voiceName = ""; P.voiceDur = 0; P.words = null; P.speech = [];
+  for (const sh of P.shots) { delete sh.start; delete sh.end; }    // the timing belonged to that voice
+  await flush(); showVoiceChip(false); renderCards();
+  status("Đã xoá file giọng. Thêm file giọng mới để canh lại cảnh.", 0);
 };
 
 async function align() {
@@ -84,19 +107,63 @@ async function align() {
   status(`Đã canh ${P.shots.length} cảnh theo giọng (${mmss(buf.duration)}). Bấm “Xem thử khớp giọng” để kiểm tra.`, 1);
 }
 
-// ------------------------------------------------------------------ host
-function showHost() { $("hostImg").src = P.host.ref || "icons/icon128.png"; $("hostName").value = P.host.name; $("hostDesc").value = P.host.desc; }
-$("hostFile").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
+// ------------------------------------------------------------------ characters (cast)
+const castById = id => P.cast.find(c => c.id === id);
+const castLabel = c => c.name || "Nhân vật " + (P.cast.indexOf(c) + 1);
+/** characters for prompts: [{id,name,desc,ref,main}] */
+const castFor = ids => (ids || []).map(castById).filter(Boolean).map(c => ({ id: c.id, name: castLabel(c), desc: c.desc || "", ref: c.ref || "", main: c.id === P.mainId }));
+const allCast = () => castFor(P.cast.map(c => c.id));
+
+function renderCast() {
+  $("cast").innerHTML = P.cast.map(c => `<div class="char${c.id === P.mainId ? " main" : ""}" data-id="${c.id}">
+    <label class="cthumb" title="Đổi ảnh ${esc(castLabel(c))}"><img src="${c.ref || "icons/icon128.png"}" alt="Ảnh ${esc(castLabel(c))}"><input type="file" accept="image/*" data-c="img" hidden></label>
+    <div class="cfields"><input type="text" class="cname" data-c="name" value="${esc(c.name)}" placeholder="Tên (vd: Minh)" aria-label="Tên nhân vật">
+      <input type="text" data-c="desc" value="${esc(c.desc)}" placeholder="Ngoại hình (tiếng Anh): stick figure, short red hair…" aria-label="Mô tả ngoại hình"></div>
+    <div class="cacts"><button class="star" data-c="main" aria-pressed="${c.id === P.mainId}" title="Nhân vật chính">★</button>
+      <button class="mini x" data-c="del" title="Xoá nhân vật" aria-label="Xoá ${esc(castLabel(c))}">✕</button></div></div>`).join("");
+  $("castInfo").textContent = `${P.cast.length} nhân vật`;
+}
+async function imageToDataUrl(f) {
   const bmp = await createImageBitmap(f), k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
   const c = new OffscreenCanvas(Math.round(bmp.width * k), Math.round(bmp.height * k)); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
   const blob = await c.convertToBlob({ type: "image/png" });
-  P.host.ref = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
-  save(); showHost();
+  return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+}
+$("cast").addEventListener("input", e => {
+  const row = e.target.closest(".char"), k = e.target.dataset.c; if (!row || !["name", "desc"].includes(k)) return;
+  castById(row.dataset.id)[k] = e.target.value; save();
+});
+$("cast").addEventListener("change", async e => {
+  if (e.target.dataset.c === "name") renderCards();
+  if (e.target.dataset.c !== "img") return;
+  const f = e.target.files[0]; if (!f) return;
+  try { castById(e.target.closest(".char").dataset.id).ref = await imageToDataUrl(f); save(); renderCast(); renderCards(); }
+  catch (err) { fail(new Error("Không đọc được ảnh này: " + err.message)); }
+});
+$("cast").addEventListener("click", e => {
+  const b = e.target.closest("button[data-c]"); if (!b) return;
+  const id = b.closest(".char").dataset.id;
+  if (b.dataset.c === "main") P.mainId = id;
+  if (b.dataset.c === "del") {
+    const c = castById(id);
+    if ((c.name || c.ref) && !confirm(`Xoá nhân vật “${castLabel(c)}”?`)) return;
+    P.cast = P.cast.filter(x => x.id !== id);
+    for (const sh of P.shots) sh.cast = (sh.cast || []).filter(x => x !== id);
+    if (!P.cast.length) P.cast = [{ id: "c" + Date.now(), name: "", desc: "", ref: "" }];
+    if (!castById(P.mainId)) P.mainId = P.cast[0].id;
+  }
+  save(); renderCast(); renderCards();
+});
+$("addChar").onclick = () => {
+  const id = "c" + Date.now().toString(36);
+  P.cast.push({ id, name: "", desc: "", ref: "" }); save(); renderCast();
+  $("cast").querySelector(`.char[data-id="${id}"] .cname`)?.focus();
 };
-$("hostName").oninput = () => { P.host.name = $("hostName").value; save(); };
-$("hostDesc").oninput = () => { P.host.desc = $("hostDesc").value; save(); };
-const host = () => ({ name: P.host.name || "the host", desc: P.host.desc || "the character in the reference image", ref: P.host.ref });
+/** Characters whose name is said in a sentence (used without Claude). */
+function castInText(text) {
+  const t = " " + text.toLowerCase().normalize("NFC") + " ";
+  return P.cast.filter(c => c.name && new RegExp(`(^|[^\\p{L}])${c.name.toLowerCase().normalize("NFC").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "u").test(t)).map(c => c.id);
+}
 
 // ------------------------------------------------------------------ storyboard
 $("text").oninput = () => { P.text = $("text").value; save(); };
@@ -109,9 +176,18 @@ async function planCore() {
   const s = await settings();
   let shots, title = "";
   if (s.anthropicKey) {
-    const sb = await planStoryboard(s, { script: text, host: host(), onPart: (k, n) => status(`Claude đang chia cảnh (phần ${k + 1}/${n})…`, .1 + .6 * k / n) });
+    const sb = await planStoryboard(s, { script: text, cast: allCast(), onPart: (k, n) => status(`Claude đang chia cảnh (phần ${k + 1}/${n})…`, .1 + .6 * k / n) });
     shots = sb.shots; title = sb.title;
-  } else { shots = splitSentences(text); status("Chưa có Anthropic key: chia mỗi câu một cảnh."); }
+    for (const sh of shots) {      // names → ids
+      sh.cast = (sh.characters || []).map(n => P.cast.find(c => castLabel(c).toLowerCase() === String(n).toLowerCase())?.id).filter(Boolean);
+      if (sh.type === "narrator" && !sh.cast.length && P.mainId) sh.cast = [P.mainId];
+      delete sh.characters; sh.host_in_shot = sh.cast.length > 0;
+    }
+  } else {
+    shots = splitSentences(text);
+    for (const sh of shots) { sh.cast = castInText(sh.narration); sh.host_in_shot = sh.cast.length > 0; }
+    status("Chưa có Anthropic key: chia mỗi câu một cảnh; nhân vật được gắn theo tên trong câu.");
+  }
   await resetImages();
   P.title = title; P.shots = shots; P.text = text;
   await align();
@@ -133,7 +209,8 @@ $("importSb").onchange = async e => {
     if (!Array.isArray(json.shots)) throw new Error("File không phải storyboard StickStory.");
     await resetImages();
     P.title = json.title || ""; P.shots = json.shots.map((x, i) => ({ id: i + 1, narration: String(x.narration || ""), type: x.type || "scene",
-      image_prompt: String(x.image_prompt || x.narration || ""), host_in_shot: !!x.host_in_shot, pose: POSES.includes(x.pose) ? x.pose : "neutral",
+      image_prompt: String(x.image_prompt || x.narration || ""), host_in_shot: !!x.host_in_shot,
+      cast: Array.isArray(x.cast) ? x.cast.filter(id => castById(id)) : (x.host_in_shot ? [P.mainId] : castInText(String(x.narration || ""))), pose: POSES.includes(x.pose) ? x.pose : "neutral",
       label: String(x.label || ""), motion: MOTIONS.includes(x.motion) ? x.motion : "push_in", paragraph_end: !!x.paragraph_end }));
     P.text = P.shots.map(x => x.narration).join(" "); $("text").value = P.text; save();
     if (await voiceFile()) await align(); else { renderCards(); status(`Đã nhập ${P.shots.length} cảnh. Chọn file giọng để canh.`); }
@@ -150,14 +227,14 @@ function renderCards() {
   box.innerHTML = P.shots.map((s, i) => `<div class="card" id="card${i}">
     <div class="thumb" data-i="${i}">${s.hasImage ? "" : "Chưa có hình"}</div>
     <div class="b">
-      <span class="tag">#${s.id} · ${esc(s.type)}${s.host_in_shot ? " · " + esc(s.pose) : ""}${s.paragraph_end ? " · hết ý" : ""}</span>
+      <span class="tag">#${s.id} · ${esc(s.type)}${(s.cast || []).length ? " · " + esc(s.pose) : ""}${s.paragraph_end ? " · hết ý" : ""}</span>
       ${aligned ? `<div class="meta"><label class="tag">Bắt đầu (giây)<input type="number" step="0.1" min="0" data-i="${i}" data-f="start" value="${s.start.toFixed(2)}"${i === 0 ? " disabled" : ""}></label>
         <span class="tag" style="align-self:end">${mmss(s.start)} → ${mmss(s.end)} (${(s.end - s.start).toFixed(1)} s)</span></div>` : ""}
       <textarea data-i="${i}" data-f="narration" aria-label="Lời cảnh ${s.id}">${esc(s.narration)}</textarea>
       <textarea data-i="${i}" data-f="image_prompt" aria-label="Mô tả hình cảnh ${s.id}" style="min-height:44px">${esc(s.image_prompt)}</textarea>
       <div class="meta"><input type="text" data-i="${i}" data-f="label" value="${esc(s.label)}" placeholder="Nhãn chữ">
         <select data-i="${i}" data-f="motion">${MOTIONS.map(m => `<option${m === s.motion ? " selected" : ""}>${m}</option>`).join("")}</select></div>
-      <label class="check tag"><input type="checkbox" data-i="${i}" data-f="host_in_shot"${s.host_in_shot ? " checked" : ""}> Có nhân vật trong cảnh</label>
+      ${P.cast.some(c => c.name || c.ref) ? `<div class="pills" role="group" aria-label="Nhân vật trong cảnh ${s.id}">${P.cast.map(c => `<button class="pill" data-i="${i}" data-cast="${c.id}" aria-pressed="${(s.cast || []).includes(c.id)}">${c.ref ? `<img src="${c.ref}" alt="">` : ""}${esc(castLabel(c))}</button>`).join("")}</div>` : ""}
       <div class="acts"><button data-act="img" data-i="${i}">Tạo lại hình</button>
         <label class="filebtn">Ảnh của tôi<input type="file" accept="image/*" data-act="own" data-i="${i}" hidden></label></div>
     </div></div>`).join("");
@@ -186,6 +263,12 @@ $("cards").addEventListener("change", async e => {
   const s = P.shots[+t.dataset.i]; await putBlob("img:" + s.id, f); s.hasImage = true; bitmaps.delete(s.id); save(); showThumb(+t.dataset.i); renderCards();
 });
 $("cards").addEventListener("click", async e => {
+  const pill = e.target.closest("button[data-cast]");
+  if (pill) {
+    const sh = P.shots[+pill.dataset.i], id = pill.dataset.cast; sh.cast ||= [];
+    sh.cast = sh.cast.includes(id) ? sh.cast.filter(x => x !== id) : [...sh.cast, id];
+    sh.host_in_shot = sh.cast.length > 0; pill.setAttribute("aria-pressed", sh.cast.includes(id)); save(); return;
+  }
   const th = e.target.closest(".thumb");
   if (th) { const s = P.shots[+th.dataset.i]; if (s.end > s.start && $("voicePlayer").src) { $("voicePlayer").currentTime = s.start; } return still(+th.dataset.i); }
   const b = e.target.closest("button[data-act]"); if (!b || working) return;
@@ -268,7 +351,7 @@ async function makeImagesInner(idx, force) {
     status(`Tạo hình cảnh ${shot.id} (${n + 1}/${idx.length}) trên ${s.imageProvider === "gemini" ? "Gemini" : "Google Flow"}…${failed.length ? ` · lỗi ${failed.length} cảnh` : ""}`, n / idx.length);
     let blob = null, err = null;
     for (let tries = 0; tries < 2 && !blob && !stopFlag; tries++) {
-      try { blob = await generateImage(s, shot, host()); } catch (e) { err = e; if (tries === 0) await sleep(5000); }
+      try { blob = await generateImage(s, shot, castFor(shot.cast)); } catch (e) { err = e; if (tries === 0) await sleep(5000); }
     }
     if (!blob) {
       if (stopFlag) throw new Error("Đã dừng.");
@@ -288,9 +371,21 @@ async function makeImagesInner(idx, force) {
 }
 
 // ------------------------------------------------------------------ video
-$("music").onchange = async e => { const f = e.target.files[0];
-  try { musicBuf = f ? await decodeAudioFile(f, { mono: false, onStatus: m => status(m) }) : null; if (f) status(`Đã đọc nhạc nền (${mmss(musicBuf.duration)}).`); }
-  catch (err) { musicBuf = null; e.target.value = ""; fail(err); } };
+function showMusicChip(text) { $("musicChip").hidden = !text; $("musicAdd").hidden = !!text; if (text) { $("musicInfo").textContent = text; $("musicInfo").title = text; } }
+async function loadMusic() {
+  const b = await getBlob("musicfile"); if (!b) { musicBuf = null; showMusicChip(""); return null; }
+  const f = b.name ? b : new File([b], P.musicName || "music", { type: b.type });
+  showMusicChip(`${f.name} · đang đọc…`);
+  musicBuf = await decodeAudioFile(f, { mono: false, onStatus: m => status(m) });
+  showMusicChip(`${f.name} · ${mmss(musicBuf.duration)}`);
+  return musicBuf;
+}
+$("music").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { await putBlob("musicfile", f); P.musicName = f.name; save(); await loadMusic(); status(`Đã thêm nhạc nền (${mmss(musicBuf.duration)}).`); }
+  catch (err) { await clearBlobs("musicfile"); musicBuf = null; P.musicName = ""; save(); showMusicChip(""); fail(err); }
+};
+$("musicDel").onclick = async () => { await clearBlobs("musicfile"); musicBuf = null; P.musicName = ""; save(); showMusicChip(""); status("Đã xoá nhạc nền."); };
 
 async function render() {
   const buf = await loadVoice(); if (!buf) throw new Error("Chưa có file giọng đọc.");
@@ -342,7 +437,7 @@ $("saveMp4").onclick = () => lastVideo && download(lastVideo, fileBase() + ".mp4
 $("saveSrt").onclick = () => download(new Blob([srt(P.shots)], { type: "text/plain" }), fileBase() + ".srt");
 $("saveZip").onclick = async () => {
   const z = new JSZip();
-  z.file("storyboard.json", JSON.stringify({ title: P.title, language: "vi", host: P.host.name, shots: P.shots }, null, 1));
+  z.file("storyboard.json", JSON.stringify({ title: P.title, language: "vi", cast: P.cast.map(({ id, name, desc }) => ({ id, name, desc })), shots: P.shots }, null, 1));
   z.file("subtitles.srt", srt(P.shots));
   for (const s of P.shots) { const im = await getBlob("img:" + s.id); if (im) z.file(`images/shot_${String(s.id).padStart(3, "0")}.png`, im); }
   download(await z.generateAsync({ type: "blob" }), fileBase() + "-hinh.zip");
@@ -417,7 +512,9 @@ $("toPanel").onclick = async () => {
   $("toTab").hidden = !inPanel; $("toPanel").hidden = inPanel;
   applyZoom(+localStorage.getItem(inPanel ? "zoomPanel" : "zoomTab") || (inPanel ? 0.9 : 1));
   await load();
-  $("text").value = P.text; showHost(); renderCards();
+  $("text").value = P.text; renderCast(); renderCards();
+  showVoiceChip(!!(await getBlob("voicefile")));
+  loadMusic().catch(() => showMusicChip(""));
   try { await loadVoice(); } catch {}
   if (P.shots.length) still(0);
   watchFlow();

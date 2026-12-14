@@ -59,9 +59,14 @@
   <div>
     <section class="panel">
       <h2>1. Kịch bản + giọng đọc</h2>
-      <label>File giọng đọc (mp3, m4a, wav, ghi âm điện thoại, hoặc file video)<input type="file" id="voiceFile" accept="audio/*,video/*,.m4a,.aac,.amr,.3gp,.3ga,.wma,.flac,.ogg,.opus,.oga,.caf,.aif,.aiff,.mkv,.mov,.webm"></label>
+      <span class="flabel">File giọng đọc</span>
+      <input type="file" id="voiceFile" accept="audio/*,video/*,.m4a,.aac,.amr,.3gp,.3ga,.wma,.flac,.ogg,.opus,.oga,.caf,.aif,.aiff,.mkv,.mov,.webm" hidden>
+      <label for="voiceFile" class="addfile" id="voiceAdd">＋ Thêm file giọng đọc <span class="small">mp3, m4a, wav, ghi âm, video…</span></label>
+      <div class="fchip" id="voiceChip" hidden>
+        <span class="fico" aria-hidden="true">🎙</span><span class="fname" id="voiceInfo"></span>
+        <label for="voiceFile" class="mini">Đổi</label><button class="mini x" id="voiceDel" title="Xoá file giọng" aria-label="Xoá file giọng">✕</button>
+      </div>
       <audio id="voicePlayer" controls hidden></audio>
-      <p class="small" id="voiceInfo"></p>
       <label for="text">Kịch bản (đúng lời trong file giọng; mỗi đoạn ý cách nhau một dòng trống)</label>
       <textarea id="text"></textarea>
       <div class="row">
@@ -72,15 +77,11 @@
     </section>
 
     <section class="panel">
-      <h2>2. Nhân vật cố định</h2>
-      <div class="hostrow">
-        <img id="hostImg" alt="Ảnh nhân vật">
-        <div>
-          <label>Ảnh mẫu (nền trắng, toàn thân)<input type="file" id="hostFile" accept="image/*"></label>
-          <label>Tên<input type="text" id="hostName" placeholder="Bin"></label>
-        </div>
-      </div>
-      <label>Mô tả ngoại hình (tiếng Anh giúp vẽ đúng hơn)<input type="text" id="hostDesc" placeholder="stick figure, big round white head, short red hair…"></label>
+      <div class="row spread" style="margin-top:0"><h2 style="margin:0">2. Nhân vật</h2><span class="small" id="castInfo"></span></div>
+      <div class="cast" id="cast"></div>
+      <button class="addchar" id="addChar">＋ Thêm nhân vật</button>
+      <p class="small hint">★ = nhân vật chính (người dẫn chuyện). Ảnh nền trắng, toàn thân; mô tả bằng tiếng Anh giúp vẽ đúng hơn.
+        Nhân vật tự được gắn vào cảnh có nhắc tên; bật/tắt ở từng cảnh.</p>
     </section>
 
     <section class="panel">
@@ -109,7 +110,12 @@
       <div class="row">
         <label>Độ phân giải<select id="res"><option value="1920x1080">1080p</option><option value="1280x720">720p</option></select></label>
         <label class="check"><input type="checkbox" id="subs"> Gắn phụ đề</label>
-        <label>Nhạc nền (tuỳ chọn)<input type="file" id="music" accept="audio/*,video/*,.m4a,.aac,.flac,.ogg,.opus,.wma"></label>
+        <div class="musicbox"><span class="flabel">Nhạc nền (tuỳ chọn)</span>
+          <input type="file" id="music" accept="audio/*,video/*,.m4a,.aac,.flac,.ogg,.opus,.wma" hidden>
+          <label for="music" class="addfile slim" id="musicAdd">＋ Thêm nhạc nền</label>
+          <div class="fchip" id="musicChip" hidden><span class="fico" aria-hidden="true">♪</span><span class="fname" id="musicInfo"></span>
+            <label for="music" class="mini">Đổi</label><button class="mini x" id="musicDel" title="Xoá nhạc nền" aria-label="Xoá nhạc nền">✕</button></div>
+        </div>
       </div>
       <div class="bar"><i id="prog"></i></div>
       <p id="status" role="status"></p>

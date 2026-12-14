@@ -158,15 +158,21 @@
     let input = s.file ? deepOne(s.file) : null;
     if (!input) input = deepAll('input[type="file"]').find(i => !i.accept || /image/.test(i.accept));
     if (!input) return false;
-    const dt = new DataTransfer();
+    // one picture at a time: works whether or not Flow's input accepts several files
+    const files = [];
     for (const [i, url] of refs.entries()) {
       const blob = await (await fetch(url)).blob();
-      dt.items.add(new File([blob], `character_${i + 1}.png`, { type: blob.type || "image/png" }));
+      files.push(new File([blob], `character_${i + 1}.png`, { type: blob.type || "image/png" }));
     }
-    input.files = dt.files;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-    await sleep(2500);
+    const batches = input.multiple ? [files] : files.map(f => [f]);
+    for (const batch of batches) {
+      const dt = new DataTransfer(); batch.forEach(f => dt.items.add(f));
+      input.files = dt.files;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      await sleep(2500);
+      if (!input.isConnected) input = deepAll('input[type="file"]').find(i => !i.accept || /image/.test(i.accept)) || input;
+    }
     return true;
   }
 

@@ -44,15 +44,23 @@ async function claude(s, { onText, ...body }) {
   return msg.content.filter(b => b.type === "text").map(b => b.text).join("");
 }
 
-const SCHEMA = { type: "object", additionalProperties: false, required: ["title", "shots"], properties: {
+const schemaFor = names => ({ type: "object", additionalProperties: false, required: ["title", "shots"], properties: {
   title: { type: "string" },
   shots: { type: "array", items: { type: "object", additionalProperties: false,
-    required: ["narration", "type", "image_prompt", "host_in_shot", "pose", "label", "motion", "paragraph_end"],
+    required: ["narration", "type", "image_prompt", "characters", "pose", "label", "motion", "paragraph_end"],
     properties: { narration: { type: "string" }, type: { type: "string", enum: ["scene", "narrator", "diagram", "space"] },
-      image_prompt: { type: "string" }, host_in_shot: { type: "boolean" }, pose: { type: "string", enum: POSES },
-      label: { type: "string" }, motion: { type: "string", enum: MOTIONS }, paragraph_end: { type: "boolean" } } } } } };
+      image_prompt: { type: "string" },
+      characters: { type: "array", items: names.length ? { type: "string", enum: names } : { type: "string" } },
+      pose: { type: "string", enum: POSES },
+      label: { type: "string" }, motion: { type: "string", enum: MOTIONS }, paragraph_end: { type: "boolean" } } } } } });
 
-export async function planStoryboard(s, { script, host, onPart }) {
+export async function planStoryboard(s, { script, cast = [], onPart }) {
+  const named = cast.filter(c => c.name), main = named.find(c => c.main) || named[0];
+  const castText = named.length
+    ? "The recurring characters (the image model receives each one's reference picture, so never redescribe their look; just name who is in the shot):\n"
+      + named.map(c => `- ${c.name}${c.main ? " (main character, the narrator/host)" : ""}: ${c.desc || "see reference picture"}`).join("\n")
+      + "\nList in 'characters' exactly who appears in each shot (none for pure scenery/diagrams). Narrator shots show the main character."
+    : "There are no fixed characters; leave 'characters' empty.";
   const paras = script.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean), parts = [];
   let cur = [], n = 0;
   for (const p of paras) { const w = p.split(/\s+/).length; if (cur.length && n + w > 1200) { parts.push(cur); cur = []; n = 0; } cur.push(p); n += w; }
@@ -62,16 +70,16 @@ export async function planStoryboard(s, { script, host, onPart }) {
     onPart?.(k, parts.length);
     const prev = shots.slice(-3).map(x => `- [${x.type}] ${x.image_prompt}`).join("\n");
     const raw = await claude(s, {
-      system: `You are the storyboard artist and editor of a stickman explainer channel.\n${STORY_RULES}\nArt style: ${ART_STYLE}\nThe fixed host: ${host.name} - ${host.desc}. The image model receives the host's reference picture, so never redescribe the host's look; set host_in_shot and describe pose/expression via 'pose' and the prompt.\n
-For each shot: narration = the words spoken (one sentence or half of a long one, ~3.5 s of speech); image_prompt = English, one concrete drawable moment (subject, action, expression, setting, props, framing), no abstract words; label = short UPPERCASE Vietnamese tag (max 5 words) for a number/date/name said in this shot, else "" (about 1 shot in 6); motion: push_in default, pull_out reveals/endings, pans for landscapes/travel/time, hold for diagrams, shake for panic/impact; paragraph_end = true on the last shot of each paragraph; every 4-8 scene shots cut to the host alone on white (type narrator) reacting or asking. Open with the strongest hook image.`,
+      system: `You are the storyboard artist and editor of a stickman explainer channel.\n${STORY_RULES}\nArt style: ${ART_STYLE}\n${castText}\nDescribe the pose/expression of the main character in the shot via 'pose' and the prompt.\n
+For each shot: narration = the words spoken (one sentence or half of a long one, ~3.5 s of speech); image_prompt = English, one concrete drawable moment (subject, action, expression, setting, props, framing), no abstract words; label = short UPPERCASE Vietnamese tag (max 5 words) for a number/date/name said in this shot, else "" (about 1 shot in 6); motion: push_in default, pull_out reveals/endings, pans for landscapes/travel/time, hold for diagrams, shake for panic/impact; paragraph_end = true on the last shot of each paragraph; every 4-8 scene shots cut to ${main ? main.name : "the host"} alone on white (type narrator) reacting or asking. Open with the strongest hook image.`,
       messages: [{ role: "user", content: `${prev ? "Previous shots:\n" + prev + "\n\n" : ""}Use the narration EXACTLY as written, every word in order; only split it into shots.\n\nNARRATION:\n${parts[k].join("\n\n")}` }],
-      output_config: { format: { type: "json_schema", schema: SCHEMA } },
+      output_config: { format: { type: "json_schema", schema: schemaFor([...new Set(named.map(c => c.name))]) } },
     });
     const data = JSON.parse(raw);
     title ||= data.title;
     shots.push(...data.shots);
   }
-  shots.forEach((x, i) => { x.id = i + 1; if (x.type === "narrator") x.host_in_shot = true; });
+  shots.forEach((x, i) => { x.id = i + 1; if (x.type === "narrator" && main && !x.characters.length) x.characters = [main.name]; });
   if (shots.length) shots.at(-1).paragraph_end = true;
   return { title, shots };
 }
@@ -96,10 +104,19 @@ export async function transcribeWords(s, file) {
 
 // ------------------------------------------------------------------ pictures
 const ratioHint = r => ({ "16:9": "16:9 landscape.", "9:16": "9:16 vertical portrait frame.", "1:1": "1:1 square frame." }[r || "16:9"] || "");
-export function imagePrompt(shot, host) {
-  const hostLine = shot.host_in_shot
-    ? `The character ${host.name} from the attached reference image is in the picture, ${shot.pose}. Keep ${host.name} exactly like the reference: same head, hair, face style, colours, outfit and proportions (${host.desc}). Only pose and expression change.` : "";
-  return [ART_STYLE, TYPE_HINT[shot.type] || "", "Picture: " + shot.image_prompt, hostLine, ratioHint(shot._ratio)].filter(Boolean).join(" ");
+/** cast = the characters in this shot: [{name, desc, ref, main}]; pictures are attached in the same order. */
+export function imagePrompt(shot, cast = []) {
+  let who = "";
+  if (cast.length === 1) {
+    const c = cast[0];
+    who = `The character ${c.name} from the attached reference image is in the picture, ${shot.pose}. Keep ${c.name} exactly like the reference: same head, hair, face style, colours, outfit and proportions${c.desc ? ` (${c.desc})` : ""}. Only pose and expression change.`;
+  } else if (cast.length > 1) {
+    let k = 0;
+    who = `These characters are in the picture, each exactly like their attached reference image (same head, hair, face style, colours, outfit and proportions; only pose and expression change): `
+      + cast.map(c => `${c.name}${c.ref ? ` (reference image ${++k})` : ""}${c.desc ? ` - ${c.desc}` : ""}`).join("; ")
+      + `. Keep them clearly different from each other.${cast.find(c => c.main) ? ` ${cast.find(c => c.main).name} is ${shot.pose}.` : ""}`;
+  }
+  return [ART_STYLE, TYPE_HINT[shot.type] || "", "Picture: " + shot.image_prompt, who, ratioHint(shot._ratio)].filter(Boolean).join(" ");
 }
 
 const dataUrlToBlob = async u => (await fetch(u)).blob();
@@ -143,9 +160,9 @@ export async function flowSend(msg) {
   return res;
 }
 
-export async function generateImage(s, shot, host) {
-  const prompt = imagePrompt({ ...shot, _ratio: s.flowRatio }, host);
-  const refs = shot.host_in_shot && host.ref ? [host.ref] : [];
+export async function generateImage(s, shot, cast = []) {
+  const prompt = imagePrompt({ ...shot, _ratio: s.flowRatio }, cast);
+  const refs = cast.map(c => c.ref).filter(Boolean);
   if (s.imageProvider === "gemini") {
     if (!s.geminiKey) throw new Error("Chưa có Gemini API key.");
     const parts = refs.map(u => ({ inline_data: { mime_type: u.slice(5, u.indexOf(";")), data: u.split(",")[1] } }));

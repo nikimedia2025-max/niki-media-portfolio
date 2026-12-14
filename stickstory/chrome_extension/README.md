@@ -24,9 +24,12 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
    **○ Chưa kết nối** kèm lý do.
 2. **Kịch bản + giọng đọc**: chọn file giọng: mp3, m4a, wav, ghi âm điện thoại (amr, 3gp), wma, flac, ogg, hoặc cả
    file video (mp4, mov, mkv: extension tự lấy phần tiếng). Định dạng Chrome không tự đọc được sẽ được chuyển đổi
-   bằng ffmpeg có sẵn trong extension (chạy trên máy, không gửi đi đâu). Rồi dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
+   bằng ffmpeg có sẵn trong extension (chạy trên máy, không gửi đi đâu). Bấm **✕** để xoá file, **Đổi** để thay file khác. Rồi dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
    nhau một dòng trống.
-3. **Nhân vật**: tải 1 ảnh mẫu (nền trắng, toàn thân), đặt tên, mô tả ngoại hình.
+3. **Nhân vật**: mỗi nhân vật một dòng: bấm ô ảnh để chọn ảnh mẫu (nền trắng, toàn thân), gõ tên và mô tả ngoại hình
+   (tiếng Anh giúp vẽ đúng hơn). **＋ Thêm nhân vật** để thêm, **✕** để xoá, **★** để chọn nhân vật chính (người dẫn
+   chuyện). Khi chia cảnh, mỗi cảnh tự được gắn những nhân vật có mặt (Claude chọn, hoặc theo tên được nhắc trong câu);
+   ở từng cảnh có các nút tên để bật/tắt. Flow nhận ảnh mẫu của đúng những nhân vật trong cảnh đó.
 4. Bấm **▶ Tạo hình + dựng video**. Extension làm hết, không hỏi lại: chia cảnh và canh theo giọng (nếu chưa làm),
    mở project nếu Flow đang ở trang chủ, chọn **Nano Banana** khung **16:9** (đổi trong Cài đặt), rồi điền prompt,
    bấm Tạo, lấy hình về lần lượt từng cảnh, cuối cùng dựng video. Đừng đóng tab Flow hay thao tác trên đó khi đang chạy.
@@ -49,7 +52,7 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
 - Mỗi câu một hình, cắt cứng đúng lúc chuyển câu.
 - Zoom chậm vào / kéo ra / lia ngang / lia lên / rung khi hoảng loạn (Claude chọn theo nội dung; chỉnh tay được).
 - Nhãn chữ (số liệu, tên, năm) bật lên ở giữa phía trên.
-- Tuỳ chọn: phụ đề gắn vào video, nhạc nền tự nhỏ lại khi có giọng nói.
+- Tuỳ chọn: phụ đề gắn vào video, nhạc nền tự nhỏ lại khi có giọng nói (thêm, đổi hoặc xoá nhạc nền ở ô Nhạc nền).
 
 ## Lưu ý
 - Google Flow **không có API công khai**. Extension điều khiển trang Flow như người dùng (điền prompt, bấm Tạo,
