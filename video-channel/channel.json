@@ -19,6 +19,7 @@
    "{text}",
    "{out}"
   ],
-  "engine": "Kokoro-82M (Apache-2.0, miễn phí, chạy trên máy)"
+  "engine": "Kokoro-82M (Apache-2.0, miễn phí, chạy trên máy)",
+  "name": "am_michael (giọng Mỹ, trầm, đều), tốc độ 0.95"
  }
 }
