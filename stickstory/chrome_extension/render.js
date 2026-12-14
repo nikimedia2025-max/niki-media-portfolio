@@ -11,6 +11,9 @@ const words = t => (String(t).trim().match(/\S+/g) || []).length;
 export const estimateSpeech = t => Math.max(1, words(t) / 3.6);
 
 export function timeline(shots) {
+  // shots aligned to the creator's voice file carry their own start/end
+  if (shots.length && shots.every(s => s.end > s.start))
+    return shots.map(s => ({ start: s.start, dur: s.end - s.start, lead: 0, speech: s.end - s.start }));
   let t = 0;
   return shots.map((s, i) => {
     const lead = i === 0 ? STYLE.lead : 0;
@@ -94,22 +97,15 @@ export function trimBounds(buf, db = -45) {
   return { start: Math.max(0, a / sr - 0.03), end: Math.min(n / sr, b / sr + 0.06) };
 }
 
-/** Mix voice lines (+ optional music ducked under the voice) into one AudioBuffer. */
-export async function mixAudio(shots, tl, voices, music, musicVolume = 0.1) {
-  const sr = 48000, total = tl.at(-1).start + tl.at(-1).dur;
-  const ctx = new OfflineAudioContext(2, Math.ceil(total * sr), sr);
-  shots.forEach((s, i) => {
-    const v = voices[s.id]; if (!v) return;
-    const src = ctx.createBufferSource(); src.buffer = v.buffer; src.connect(ctx.destination);
-    src.start(tl[i].start + tl[i].lead, v.trim.start, v.trim.end - v.trim.start);
-  });
+/** The creator's voice file, padded to the video length, with optional music ducked under speech. */
+export async function mixVoiceFile(voice, total, music, speech = [], musicVolume = 0.1) {
+  const sr = 48000, ctx = new OfflineAudioContext(2, Math.ceil(total * sr), sr);
+  const v = ctx.createBufferSource(); v.buffer = voice; v.connect(ctx.destination); v.start(0);
   if (music) {
     const m = ctx.createBufferSource(); m.buffer = music; m.loop = true;
     const g = ctx.createGain(); g.gain.setValueAtTime(musicVolume, 0);
-    // duck the music while someone speaks
-    shots.forEach((s, i) => { if (!voices[s.id]) return; const a = tl[i].start + tl[i].lead, b = a + tl[i].speech;
-      g.gain.setTargetAtTime(musicVolume * 0.35, Math.max(0, a - 0.15), 0.08); g.gain.setTargetAtTime(musicVolume, b + 0.1, 0.25); });
-    const fadeAt = Math.max(0, total - 2); g.gain.setTargetAtTime(0, fadeAt, 0.6);
+    for (const r of speech) { g.gain.setTargetAtTime(musicVolume * 0.35, Math.max(0, r.start - 0.15), 0.08); g.gain.setTargetAtTime(musicVolume, r.end + 0.1, 0.25); }
+    g.gain.setTargetAtTime(0, Math.max(0, total - 2), 0.6);
     m.connect(g).connect(ctx.destination); m.start(0);
   }
   return ctx.startRendering();

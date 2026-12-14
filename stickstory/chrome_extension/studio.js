@@ -1,94 +1,111 @@
-import { STYLE, MOTIONS, timeline, drawFrame, trimBounds, mixAudio, exportMp4, srt } from "./render.js";
-import { POSES, putBlob, getBlob, clearBlobs, settings, writeScript, planStoryboard, speak, elevenVoices,
-  generateImage, flowSend, findFlowTab } from "./providers.js";
+import { MOTIONS, timeline, drawFrame, mixVoiceFile, exportMp4, srt } from "./render.js";
+import { POSES, putBlob, getBlob, clearBlobs, settings, planStoryboard, transcribeWords, generateImage, flowSend, findFlowTab } from "./providers.js";
+import { analyse, alignByPauses, alignByWords, splitSentences } from "./align.js";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const mmss = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
 // ------------------------------------------------------------------ project state
-let P = { mode: "script", text: "", minutes: 5, title: "", shots: [],
-  host: { name: "", desc: "", personality: "", ref: "" } };
-let stopFlag = false, working = false, lastVideo = null;
-const bitmaps = new Map();   // id -> ImageBitmap
-const audioCtx = new AudioContext();
+let P = { text: "", title: "", shots: [], voiceName: "", voiceDur: 0, speech: [], host: { name: "", desc: "", ref: "" } };
+let stopFlag = false, working = false, lastVideo = null, voiceBuf = null, musicBuf = null, voiceURL = null;
+const bitmaps = new Map();
+const actx = new AudioContext();
 
 async function load() { const r = await chrome.storage.local.get("project"); if (r.project) P = Object.assign(P, r.project); }
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => chrome.storage.local.set({ project: P }), 300); };
 
-// ------------------------------------------------------------------ status
 function status(msg, p, err) { $("status").textContent = msg; $("status").className = err ? "err" : ""; if (p != null) $("prog").style.width = Math.round(p * 100) + "%"; }
 const fail = e => status("Lỗi: " + (e?.message || e), null, true);
-function lock(on) { working = on; for (const id of ["plan", "runAll", "doVoice", "doImages", "doRender"]) $(id).disabled = on; }
+function lock(on) { working = on; for (const id of ["plan", "realign", "runAll", "doImages", "doRender"]) $(id).disabled = on; }
 
-// ------------------------------------------------------------------ settings dialog
+// ------------------------------------------------------------------ settings
 const form = $("settingsForm");
 async function fillSettings() {
   const s = await settings();
   for (const el of form.elements) { if (!el.name) continue;
-    if (el.type === "checkbox") el.checked = s[el.name] !== false; else if (s[el.name] != null) {
-      if (el.name === "elevenVoice" && s.elevenVoice && ![...el.options].some(o => o.value === s.elevenVoice))
-        el.add(new Option(s.elevenVoiceName || s.elevenVoice, s.elevenVoice));
-      el.value = s[el.name]; } }
+    if (el.type === "checkbox") el.checked = s[el.name] !== false; else if (s[el.name] != null) el.value = s[el.name]; }
 }
 $("openSettings").onclick = async () => { await fillSettings(); $("settings").showModal(); };
 $("saveSettings").onclick = async () => {
   const s = await settings();
   for (const el of form.elements) { if (!el.name) continue; s[el.name] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; }
-  const sel = form.elements.elevenVoice; s.elevenVoiceName = sel.selectedOptions[0]?.textContent || "";
   await chrome.storage.local.set({ settings: s });
 };
-$("loadVoices").onclick = async () => {
-  try { const list = await elevenVoices(form.elements.elevenKey.value.trim());
-    const sel = $("elevenVoice"), cur = sel.value; sel.innerHTML = "";
-    for (const v of list) sel.add(new Option(v.name, v.id)); if (cur) sel.value = cur;
-  } catch (e) { alertInDialog("Không tải được giọng: " + e.message); }
+
+// ------------------------------------------------------------------ voice file
+async function voiceFile() { return getBlob("voicefile"); }
+async function loadVoice() {
+  const f = await voiceFile(); if (!f) { voiceBuf = null; return null; }
+  if (!voiceBuf) voiceBuf = await actx.decodeAudioData(await f.arrayBuffer());
+  if (voiceURL) URL.revokeObjectURL(voiceURL);
+  voiceURL = URL.createObjectURL(f); $("voicePlayer").src = voiceURL; $("voicePlayer").hidden = false;
+  $("voiceInfo").textContent = `${P.voiceName} · ${mmss(voiceBuf.duration)}`;
+  return voiceBuf;
+}
+$("voiceFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    await putBlob("voicefile", f); voiceBuf = null; P.voiceName = f.name; P.words = null;
+    const b = await loadVoice(); P.voiceDur = b.duration; save();
+    if (P.shots.length) await align(); else status("Đã nhận file giọng. Dán kịch bản rồi bấm “Chia cảnh + canh theo giọng”.");
+  } catch (err) { fail(new Error("Không đọc được file âm thanh này: " + err.message)); }
 };
-function alertInDialog(msg) { let p = form.querySelector(".derr"); if (!p) { p = document.createElement("p"); p.className = "small warn derr"; form.prepend(p); } p.textContent = msg; }
+
+async function align() {
+  const buf = await loadVoice(); if (!buf) throw new Error("Chưa chọn file giọng đọc.");
+  const s = await settings(); const a = analyse(buf);
+  let ranges;
+  if (s.sttProvider && s.sttProvider !== "none") {
+    if (!P.words) { status("Đang nhận diện từng chữ trong file giọng…", .5); P.words = await transcribeWords(s, await voiceFile()); }
+    ranges = alignByWords(P.shots, P.words, buf.duration);
+  } else ranges = alignByPauses(P.shots, a);
+  P.shots.forEach((sh, i) => { sh.start = ranges[i].start; sh.end = ranges[i].end; });
+  // speech parts, used to duck the music under the voice
+  const sp = []; let t = a.speechStart; for (const p of a.pauses) { sp.push({ start: t, end: p.start }); t = p.end; } sp.push({ start: t, end: a.speechEnd });
+  P.speech = sp; P.voiceDur = buf.duration; save(); renderCards();
+  status(`Đã canh ${P.shots.length} cảnh theo giọng (${mmss(buf.duration)}). Bấm “Xem thử khớp giọng” để kiểm tra.`, 1);
+}
 
 // ------------------------------------------------------------------ host
-function showHost() {
-  $("hostImg").src = P.host.ref || "icons/icon128.png";
-  $("hostName").value = P.host.name; $("hostDesc").value = P.host.desc; $("hostPersona").value = P.host.personality;
-}
+function showHost() { $("hostImg").src = P.host.ref || "icons/icon128.png"; $("hostName").value = P.host.name; $("hostDesc").value = P.host.desc; }
 $("hostFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  const bmp = await createImageBitmap(f), s = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
-  const c = new OffscreenCanvas(Math.round(bmp.width * s), Math.round(bmp.height * s)); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const bmp = await createImageBitmap(f), k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+  const c = new OffscreenCanvas(Math.round(bmp.width * k), Math.round(bmp.height * k)); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
   const blob = await c.convertToBlob({ type: "image/png" });
   P.host.ref = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
   save(); showHost();
 };
-for (const [id, k] of [["hostName", "name"], ["hostDesc", "desc"], ["hostPersona", "personality"]]) $(id).oninput = () => { P.host[k] = $(id).value; save(); };
-const host = () => ({ name: P.host.name || "Host", desc: P.host.desc || "the character in the reference image", personality: P.host.personality, ref: P.host.ref });
+$("hostName").oninput = () => { P.host.name = $("hostName").value; save(); };
+$("hostDesc").oninput = () => { P.host.desc = $("hostDesc").value; save(); };
+const host = () => ({ name: P.host.name || "the host", desc: P.host.desc || "the character in the reference image", ref: P.host.ref });
 
-// ------------------------------------------------------------------ content
-function setMode(m) { P.mode = m; $("modeScript").setAttribute("aria-pressed", m === "script"); $("modeIdea").setAttribute("aria-pressed", m === "idea");
-  $("ideaOpts").hidden = m !== "idea"; $("plan").textContent = m === "idea" ? "Claude viết + chia cảnh" : "Claude chia cảnh";
-  $("text").placeholder = m === "idea" ? "Ví dụ: Nếu khủng long thống trị 165 triệu năm, sao chúng không trở nên thông minh?" : "Dán kịch bản. Mỗi đoạn ý cách nhau một dòng trống: video sẽ nghỉ lâu hơn ở đó."; save(); }
-$("modeScript").onclick = () => setMode("script"); $("modeIdea").onclick = () => setMode("idea");
+// ------------------------------------------------------------------ storyboard
 $("text").oninput = () => { P.text = $("text").value; save(); };
-$("minutes").oninput = () => { P.minutes = +$("minutes").value || 5; save(); };
-
-async function resetMedia() { await clearBlobs(); bitmaps.clear(); lastVideo = null; $("outRow").hidden = true; }
+async function resetImages() { for (const sh of P.shots) sh.hasImage = false; bitmaps.clear(); lastVideo = null; $("outRow").hidden = true;
+  const keep = await voiceFile(); await clearBlobs("img:"); if (keep) await putBlob("voicefile", keep); }
 
 $("plan").onclick = async () => {
   if (working) return;
-  const text = $("text").value.trim(); if (!text) return fail(new Error("Hãy nhập kịch bản hoặc ý tưởng."));
+  const text = $("text").value.trim(); if (!text) return fail(new Error("Hãy dán kịch bản."));
+  if (!(await voiceFile())) return fail(new Error("Hãy chọn file giọng đọc trước."));
   lock(true); stopFlag = false;
   try {
     const s = await settings();
-    let script = text;
-    if (P.mode === "idea") { status("Claude đang viết kịch bản…", .05);
-      script = await writeScript(s, { idea: text, minutes: P.minutes, host: host(), onText: t => { $("text").value = t; } });
-      P.text = script; setMode("script"); $("text").value = script; }
-    const sb = await planStoryboard(s, { script, host: host(), onPart: (k, n) => status(`Claude đang chia cảnh (phần ${k + 1}/${n})…`, .2 + .7 * k / n) });
-    await resetMedia();
-    P.title = sb.title; P.shots = sb.shots; save(); renderCards();
-    status(`Xong ${P.shots.length} cảnh. Kiểm tra storyboard rồi bấm “Làm tất cả”.`, 1);
+    let shots, title = "";
+    if (s.anthropicKey) {
+      const sb = await planStoryboard(s, { script: text, host: host(), onPart: (k, n) => status(`Claude đang chia cảnh (phần ${k + 1}/${n})…`, .1 + .6 * k / n) });
+      shots = sb.shots; title = sb.title;
+    } else { shots = splitSentences(text); status("Chưa có Anthropic key: chia mỗi câu một cảnh."); }
+    await resetImages();
+    P.title = title; P.shots = shots; P.text = text;
+    await align();
   } catch (e) { fail(e); }
   lock(false);
 };
+$("realign").onclick = async () => { if (working || !P.shots.length) return; lock(true); try { P.words = null; await align(); } catch (e) { fail(e); } lock(false); };
 
 $("importSb").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -97,33 +114,34 @@ $("importSb").onchange = async e => {
     if (f.name.endsWith(".zip")) { const z = await JSZip.loadAsync(f); const sbf = z.file("storyboard.json"); if (!sbf) throw new Error("Trong .zip không có storyboard.json"); json = JSON.parse(await sbf.async("string")); }
     else json = JSON.parse(await f.text());
     if (!Array.isArray(json.shots)) throw new Error("File không phải storyboard StickStory.");
-    await resetMedia();
+    await resetImages();
     P.title = json.title || ""; P.shots = json.shots.map((x, i) => ({ id: i + 1, narration: String(x.narration || ""), type: x.type || "scene",
-      image_prompt: String(x.image_prompt || ""), host_in_shot: !!x.host_in_shot, pose: POSES.includes(x.pose) ? x.pose : "neutral",
+      image_prompt: String(x.image_prompt || x.narration || ""), host_in_shot: !!x.host_in_shot, pose: POSES.includes(x.pose) ? x.pose : "neutral",
       label: String(x.label || ""), motion: MOTIONS.includes(x.motion) ? x.motion : "push_in", paragraph_end: !!x.paragraph_end }));
-    P.text = P.shots.map(x => x.narration).join(" "); $("text").value = P.text;
-    save(); renderCards(); status(`Đã nhập ${P.shots.length} cảnh.`, 0);
+    P.text = P.shots.map(x => x.narration).join(" "); $("text").value = P.text; save();
+    if (await voiceFile()) await align(); else { renderCards(); status(`Đã nhập ${P.shots.length} cảnh. Chọn file giọng để canh.`); }
   } catch (err) { fail(err); }
   e.target.value = "";
 };
 
-// ------------------------------------------------------------------ storyboard cards
 function renderCards() {
   const box = $("cards");
   $("sbTitle").textContent = P.title ? "Storyboard: " + P.title : "Storyboard";
-  if (!P.shots.length) { box.innerHTML = '<div class="empty">Chưa có cảnh. Nhập kịch bản rồi bấm “Claude chia cảnh”, hoặc nhập storyboard từ bản web StickStory.</div>'; $("sbInfo").textContent = ""; return; }
-  const tl = timeline(P.shots), total = tl.at(-1).start + tl.at(-1).dur;
-  const nImg = P.shots.filter(s => s.hasImage).length, nVoice = P.shots.filter(s => s.voiceSec).length;
-  $("sbInfo").textContent = `${P.shots.length} cảnh · ${Math.floor(total / 60)} phút ${Math.round(total % 60)} giây · hình ${nImg}/${P.shots.length} · giọng ${nVoice}/${P.shots.length}`;
+  if (!P.shots.length) { box.innerHTML = '<div class="empty">Chưa có cảnh. Chọn file giọng, dán kịch bản rồi bấm “Chia cảnh + canh theo giọng”.</div>'; $("sbInfo").textContent = ""; return; }
+  const nImg = P.shots.filter(s => s.hasImage).length, aligned = P.shots.every(s => s.end > s.start);
+  $("sbInfo").textContent = `${P.shots.length} cảnh · ${aligned ? mmss(P.shots.at(-1).end) : "chưa canh giọng"} · hình ${nImg}/${P.shots.length}`;
   box.innerHTML = P.shots.map((s, i) => `<div class="card" id="card${i}">
     <div class="thumb" data-i="${i}">${s.hasImage ? "" : "Chưa có hình"}</div>
     <div class="b">
-      <span class="tag">#${s.id} · ${esc(s.type)}${s.host_in_shot ? " · " + esc(s.pose) : ""} · ${tl[i].dur.toFixed(1)} s · ${s.voiceSec ? '<span class="ok">có giọng</span>' : "chưa giọng"}${s.paragraph_end ? " · nghỉ dài" : ""}</span>
+      <span class="tag">#${s.id} · ${esc(s.type)}${s.host_in_shot ? " · " + esc(s.pose) : ""}${s.paragraph_end ? " · hết ý" : ""}</span>
+      ${aligned ? `<div class="meta"><label class="tag">Bắt đầu (giây)<input type="number" step="0.1" min="0" data-i="${i}" data-f="start" value="${s.start.toFixed(2)}"${i === 0 ? " disabled" : ""}></label>
+        <span class="tag" style="align-self:end">${mmss(s.start)} → ${mmss(s.end)} (${(s.end - s.start).toFixed(1)} s)</span></div>` : ""}
       <textarea data-i="${i}" data-f="narration" aria-label="Lời cảnh ${s.id}">${esc(s.narration)}</textarea>
       <textarea data-i="${i}" data-f="image_prompt" aria-label="Mô tả hình cảnh ${s.id}" style="min-height:44px">${esc(s.image_prompt)}</textarea>
       <div class="meta"><input type="text" data-i="${i}" data-f="label" value="${esc(s.label)}" placeholder="Nhãn chữ">
         <select data-i="${i}" data-f="motion">${MOTIONS.map(m => `<option${m === s.motion ? " selected" : ""}>${m}</option>`).join("")}</select></div>
-      <div class="acts"><button data-act="img" data-i="${i}">Tạo lại hình</button><button data-act="voice" data-i="${i}">Đọc lại</button>
+      <label class="check tag"><input type="checkbox" data-i="${i}" data-f="host_in_shot"${s.host_in_shot ? " checked" : ""}> Có nhân vật trong cảnh</label>
+      <div class="acts"><button data-act="img" data-i="${i}">Tạo lại hình</button>
         <label class="filebtn">Ảnh của tôi<input type="file" accept="image/*" data-act="own" data-i="${i}" hidden></label></div>
     </div></div>`).join("");
   P.shots.forEach((s, i) => s.hasImage && showThumb(i));
@@ -134,16 +152,28 @@ async function showThumb(i) {
   const url = URL.createObjectURL(b), im = new Image(); im.onload = () => URL.revokeObjectURL(url); im.src = url; im.alt = "Cảnh " + s.id;
   el.textContent = ""; el.appendChild(im);
 }
-$("cards").addEventListener("input", e => { const { i, f } = e.target.dataset; if (i == null || !f) return;
-  P.shots[i][f] = e.target.value; if (f === "narration") P.shots[i].voiceSec = 0; save(); });
+$("cards").addEventListener("input", e => {
+  const { i, f } = e.target.dataset; if (i == null || !f || e.target.type === "file") return;
+  const sh = P.shots[+i];
+  if (f === "start") {   // move the cut between shot i-1 and shot i
+    const prev = P.shots[+i - 1], v = +e.target.value;
+    if (!prev || !(v > prev.start + 0.3 && v < sh.end - 0.3)) return;
+    sh.start = v; prev.end = v; save(); return;
+  }
+  sh[f] = e.target.type === "checkbox" ? e.target.checked : e.target.value; save();
+});
 $("cards").addEventListener("change", async e => {
-  const t = e.target; if (t.dataset.act !== "own") return; const f = t.files[0]; if (!f) return;
-  const s = P.shots[+t.dataset.i]; await putBlob("img:" + s.id, f); s.hasImage = true; bitmaps.delete(s.id); save(); showThumb(+t.dataset.i); });
+  const t = e.target;
+  if (t.dataset.f === "start") { renderCards(); return; }
+  if (t.dataset.act !== "own") return; const f = t.files[0]; if (!f) return;
+  const s = P.shots[+t.dataset.i]; await putBlob("img:" + s.id, f); s.hasImage = true; bitmaps.delete(s.id); save(); showThumb(+t.dataset.i); renderCards();
+});
 $("cards").addEventListener("click", async e => {
-  const th = e.target.closest(".thumb"); if (th) return preview(+th.dataset.i);
+  const th = e.target.closest(".thumb");
+  if (th) { const s = P.shots[+th.dataset.i]; if (s.end > s.start && $("voicePlayer").src) { $("voicePlayer").currentTime = s.start; } return still(+th.dataset.i); }
   const b = e.target.closest("button[data-act]"); if (!b || working) return;
-  const i = +b.dataset.i; lock(true); stopFlag = false;
-  try { if (b.dataset.act === "img") await makeImages([i], true); else await makeVoices([i], true); } catch (err) { fail(err); }
+  lock(true); stopFlag = false;
+  try { await makeImages([+b.dataset.i], true); } catch (err) { fail(err); }
   lock(false); renderCards();
 });
 
@@ -152,32 +182,37 @@ async function bitmap(s) {
   const b = await getBlob("img:" + s.id); if (!b) return null;
   const bmp = await createImageBitmap(b); bitmaps.set(s.id, bmp); return bmp;
 }
-async function preview(i) {
+async function still(i) {
   const c = $("view"), s = P.shots[i]; $("player").hidden = true; c.hidden = false;
   drawFrame(c.getContext("2d"), c.width, c.height, await bitmap(s), s, 0.8, 3, { subtitles: $("subs").checked });
   document.querySelectorAll(".card.on").forEach(n => n.classList.remove("on")); $("card" + i)?.classList.add("on");
 }
 
-// ------------------------------------------------------------------ steps
-async function makeVoices(idx, force) {
-  const s = await settings();
-  for (const [n, i] of idx.entries()) {
-    if (stopFlag) throw new Error("Đã dừng.");
-    const shot = P.shots[i];
-    if (!force && shot.voiceSec && await getBlob("voice:" + shot.id)) continue;
-    status(`Đọc giọng cảnh ${shot.id} (${n + 1}/${idx.length})…`, n / idx.length);
-    let blob, tries = 0;
-    for (;;) { try { blob = await speak(s, shot.narration); break; } catch (e) { if (++tries >= 3) throw e; await sleep(2000 * tries); } }
-    await putBlob("voice:" + shot.id, blob);
-    const buf = await audioCtx.decodeAudioData(await blob.arrayBuffer());
-    shot.trim = trimBounds(buf); shot.voiceSec = +(shot.trim.end - shot.trim.start).toFixed(3); save();
-  }
-}
+// ------------------------------------------------------------------ preview: the voice file drives the pictures
+let previewing = false;
+$("previewBtn").onclick = async () => {
+  const a = $("voicePlayer");
+  if (previewing) { a.pause(); return; }
+  if (!P.shots.length || !(P.shots[0].end > 0) || !a.src) return fail(new Error("Cần storyboard đã canh giọng."));
+  for (const s of P.shots) await bitmap(s);
+  previewing = true; $("previewBtn").textContent = "❚❚ Tạm dừng xem thử";
+  $("player").hidden = true; $("view").hidden = false;
+  const c = $("view"), ctx = c.getContext("2d"); let cur = -1;
+  if (a.ended || a.currentTime >= a.duration - 0.05) a.currentTime = 0;
+  await a.play();
+  const loop = () => {
+    const t = a.currentTime, i = Math.max(0, P.shots.findIndex(s => t >= s.start && t < s.end)), s = P.shots[i];
+    drawFrame(ctx, c.width, c.height, bitmaps.get(s.id), s, t - s.start, s.end - s.start, { subtitles: $("subs").checked });
+    if (i !== cur) { cur = i; document.querySelectorAll(".card.on").forEach(n => n.classList.remove("on")); const card = $("card" + i); card?.classList.add("on"); card?.scrollIntoView({ block: "nearest" }); }
+    if (!a.paused && !a.ended) requestAnimationFrame(loop); else { previewing = false; $("previewBtn").textContent = "Xem thử khớp giọng"; }
+  };
+  requestAnimationFrame(loop);
+};
 
+// ------------------------------------------------------------------ pictures
 async function makeImages(idx, force) {
   const s = await settings();
-  if (s.imageProvider !== "gemini") { const ok = await findFlowTab(); if (!ok) throw new Error("Chưa mở Google Flow (bước 3)."); }
-  if (P.shots.some(x => x.host_in_shot) && !P.host.ref) status("Chưa có ảnh nhân vật: cảnh có nhân vật sẽ không được gửi kèm ảnh mẫu.");
+  if (s.imageProvider !== "gemini" && !(await findFlowTab())) throw new Error("Chưa mở Google Flow (bước 3).");
   for (const [n, i] of idx.entries()) {
     if (stopFlag) throw new Error("Đã dừng.");
     const shot = P.shots[i];
@@ -185,31 +220,29 @@ async function makeImages(idx, force) {
     status(`Tạo hình cảnh ${shot.id} (${n + 1}/${idx.length}) trên ${s.imageProvider === "gemini" ? "Gemini" : "Google Flow"}…`, n / idx.length);
     let blob, tries = 0;
     for (;;) { try { blob = await generateImage(s, shot, host()); break; } catch (e) { if (++tries >= 2 || stopFlag) throw new Error(`Cảnh ${shot.id}: ${e.message}`); await sleep(5000); } }
-    await putBlob("img:" + shot.id, blob); shot.hasImage = true; bitmaps.delete(shot.id); save(); showThumb(i); preview(i);
+    await putBlob("img:" + shot.id, blob); shot.hasImage = true; bitmaps.delete(shot.id); save(); showThumb(i); still(i);
     if (s.imageProvider !== "gemini" && s.flowDelay) await sleep(s.flowDelay * 1000);
   }
 }
 
-let musicBuf = null;
-$("music").onchange = async e => { const f = e.target.files[0]; musicBuf = f ? await audioCtx.decodeAudioData(await f.arrayBuffer()) : null; };
+// ------------------------------------------------------------------ video
+$("music").onchange = async e => { const f = e.target.files[0]; musicBuf = f ? await actx.decodeAudioData(await f.arrayBuffer()) : null; };
 
 async function render() {
+  const buf = await loadVoice(); if (!buf) throw new Error("Chưa có file giọng đọc.");
+  if (!P.shots.every(s => s.end > s.start)) await align();
   const missing = P.shots.filter(s => !s.hasImage).map(s => s.id);
   if (missing.length) status(`Lưu ý: cảnh ${missing.slice(0, 8).join(", ")}${missing.length > 8 ? "…" : ""} chưa có hình.`);
-  const voices = {};
-  for (const s of P.shots) { const b = s.voiceSec && await getBlob("voice:" + s.id);
-    if (b) voices[s.id] = { buffer: await audioCtx.decodeAudioData(await b.arrayBuffer()), trim: s.trim }; }
-  const tl = timeline(P.shots);
-  status("Đang trộn âm thanh…", 0);
-  const audio = Object.keys(voices).length || musicBuf ? await mixAudio(P.shots, tl, voices, musicBuf) : null;
+  const tl = timeline(P.shots), total = tl.at(-1).start + tl.at(-1).dur;
+  status("Đang chuẩn bị âm thanh…", 0);
+  const audio = await mixVoiceFile(buf, total, musicBuf, P.speech);
   const images = {}; for (const s of P.shots) images[s.id] = await bitmap(s);
   const [W, H] = $("res").value.split("x").map(Number);
   const { blob, audioCodec } = await exportMp4({ shots: P.shots, images, audio, W, H, subtitles: $("subs").checked,
     onProgress: p => { status(`Đang dựng video… ${Math.round(p * 100)}%`, p); if (stopFlag) throw new Error("Đã dừng."); } });
   lastVideo = blob;
-  const url = URL.createObjectURL(blob); $("player").src = url; $("player").hidden = false; $("view").hidden = true;
-  $("outRow").hidden = false;
-  status(`Xong! Video ${(tl.at(-1).start + tl.at(-1).dur).toFixed(0)} giây, ${(blob.size / 1048576).toFixed(1)} MB${audio && !audioCodec ? " (máy này không mã hoá được âm thanh: video chưa có tiếng)" : audioCodec === "opus" ? " (âm thanh Opus)" : ""}.`, 1);
+  $("player").src = URL.createObjectURL(blob); $("player").hidden = false; $("view").hidden = true; $("outRow").hidden = false;
+  status(`Xong! Video ${mmss(total)}, ${(blob.size / 1048576).toFixed(1)} MB${!audioCodec ? " (máy này không mã hoá được âm thanh: video chưa có tiếng)" : audioCodec === "opus" ? " (âm thanh Opus)" : ""}. Đã lưu vào Downloads/StickStory.`, 1);
   await download(blob, fileBase() + ".mp4");
 }
 
@@ -220,14 +253,13 @@ async function step(fn) {
   try { await fn(); } catch (e) { fail(e); }
   lock(false); renderCards();
 }
-$("doVoice").onclick = () => step(async () => { await makeVoices(all()); status("Đã đọc xong giọng.", 1); });
 $("doImages").onclick = () => step(async () => { await makeImages(all()); status("Đã tạo xong hình.", 1); });
 $("doRender").onclick = () => step(render);
-$("runAll").onclick = () => step(async () => { await makeVoices(all()); renderCards(); await makeImages(all()); renderCards(); await render(); });
-$("stop").onclick = () => { stopFlag = true; status("Đang dừng sau bước hiện tại…"); };
+$("runAll").onclick = () => step(async () => { await makeImages(all()); renderCards(); await render(); });
+$("stop").onclick = () => { stopFlag = true; $("voicePlayer").pause(); status("Đang dừng…"); };
 
 // ------------------------------------------------------------------ files out
-const fileBase = () => (P.title || "stickstory").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 60) || "stickstory";
+const fileBase = () => (P.title || P.voiceName.replace(/\.[^.]+$/, "") || "stickstory").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 60) || "stickstory";
 async function download(blob, name) {
   const url = URL.createObjectURL(blob);
   await chrome.downloads.download({ url, filename: "StickStory/" + name, saveAs: false });
@@ -239,10 +271,8 @@ $("saveZip").onclick = async () => {
   const z = new JSZip();
   z.file("storyboard.json", JSON.stringify({ title: P.title, language: "vi", host: P.host.name, shots: P.shots }, null, 1));
   z.file("subtitles.srt", srt(P.shots));
-  for (const s of P.shots) { const n = String(s.id).padStart(3, "0");
-    const im = await getBlob("img:" + s.id); if (im) z.file(`images/shot_${n}.png`, im);
-    const v = await getBlob("voice:" + s.id); if (v) z.file(`voice/shot_${n}.mp3`, v); }
-  download(await z.generateAsync({ type: "blob" }), fileBase() + "-assets.zip");
+  for (const s of P.shots) { const im = await getBlob("img:" + s.id); if (im) z.file(`images/shot_${String(s.id).padStart(3, "0")}.png`, im); }
+  download(await z.generateAsync({ type: "blob" }), fileBase() + "-hinh.zip");
 };
 
 // ------------------------------------------------------------------ Flow tab
@@ -262,8 +292,7 @@ $("teachFlow").onclick = async () => {
 // ------------------------------------------------------------------ start
 (async () => {
   await load();
-  $("text").value = P.text; $("minutes").value = P.minutes; setMode(P.mode); showHost(); renderCards();
-  const s = await settings();
-  if (!s.anthropicKey && !s.elevenKey) { await fillSettings(); $("settings").showModal(); }
-  if (P.shots.length) preview(0);
+  $("text").value = P.text; showHost(); renderCards();
+  try { await loadVoice(); } catch {}
+  if (P.shots.length) still(0);
 })();

@@ -44,15 +44,6 @@ async function claude(s, { onText, ...body }) {
   return msg.content.filter(b => b.type === "text").map(b => b.text).join("");
 }
 
-export async function writeScript(s, { idea, minutes, host, onText }) {
-  const text = await claude(s, {
-    system: `You write narration for animated stickman explainer videos on YouTube.\n${STORY_RULES}\nThe host is ${host.name}${host.personality ? ", " + host.personality : ""}; the host speaks to the viewer in first person.\nWrite in natural spoken Vietnamese. Output ONLY the narration: no headings, stage directions, markdown or emoji. Separate idea blocks with one blank line. Be factually accurate; flag uncertainty like a careful science channel.`,
-    messages: [{ role: "user", content: `Topic: ${idea}\nLength: about ${Math.round(minutes * 165)} words.` }],
-    onText,
-  });
-  return text.trim();
-}
-
 const SCHEMA = { type: "object", additionalProperties: false, required: ["title", "shots"], properties: {
   title: { type: "string" },
   shots: { type: "array", items: { type: "object", additionalProperties: false,
@@ -85,32 +76,22 @@ For each shot: narration = the words spoken (one sentence or half of a long one,
   return { title, shots };
 }
 
-// ------------------------------------------------------------------ voice (licensed APIs)
-export async function speak(s, text) {
-  if (s.voiceProvider === "openai") {
+// ------------------------------------------------------------------ optional: word timings of the creator's voice
+/** Returns [{text,start,end}] for every spoken word, or throws. */
+export async function transcribeWords(s, file) {
+  if (s.sttProvider === "openai") {
     if (!s.openaiKey) throw new Error("Chưa có OpenAI API key.");
-    const r = await fetch("https://api.openai.com/v1/audio/speech", { method: "POST",
-      headers: { Authorization: `Bearer ${s.openaiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: s.openaiVoiceModel || "gpt-4o-mini-tts", voice: s.openaiVoice || "alloy", input: text, response_format: "mp3",
-        instructions: "Vietnamese YouTube explainer narrator: warm, curious, natural pace, light humour." }) });
-    if (!r.ok) throw new Error(`OpenAI TTS ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    return r.blob();
+    const fd = new FormData(); fd.append("file", file, file.name || "voice.mp3"); fd.append("model", "whisper-1");
+    fd.append("response_format", "verbose_json"); fd.append("timestamp_granularities[]", "word"); fd.append("language", "vi");
+    const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: `Bearer ${s.openaiKey}` }, body: fd });
+    if (!r.ok) throw new Error(`OpenAI ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    return ((await r.json()).words || []).map(w => ({ text: w.word, start: w.start, end: w.end }));
   }
   if (!s.elevenKey) throw new Error("Chưa có ElevenLabs API key.");
-  if (!s.elevenVoice) throw new Error("Chưa chọn giọng ElevenLabs (voice ID).");
-  const model = s.elevenModel || "eleven_flash_v2_5";
-  const body = { text, model_id: model, voice_settings: { stability: 0.45, similarity_boost: 0.8 } };
-  if (model.includes("v2_5")) body.language_code = "vi";
-  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(s.elevenVoice)}?output_format=mp3_44100_128`, {
-    method: "POST", headers: { "xi-api-key": s.elevenKey, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const fd = new FormData(); fd.append("file", file, file.name || "voice.mp3"); fd.append("model_id", "scribe_v1"); fd.append("language_code", "vi");
+  const r = await fetch("https://api.elevenlabs.io/v1/speech-to-text", { method: "POST", headers: { "xi-api-key": s.elevenKey }, body: fd });
   if (!r.ok) throw new Error(`ElevenLabs ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return r.blob();
-}
-
-export async function elevenVoices(key) {
-  const r = await fetch("https://api.elevenlabs.io/v1/voices", { headers: { "xi-api-key": key } });
-  if (!r.ok) throw new Error(`ElevenLabs ${r.status}`);
-  return (await r.json()).voices.map(v => ({ id: v.voice_id, name: v.name }));
+  return ((await r.json()).words || []).filter(w => (w.type || "word") === "word").map(w => ({ text: w.text, start: w.start, end: w.end }));
 }
 
 // ------------------------------------------------------------------ pictures
