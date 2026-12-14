@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StickStory web</title>
+<meta name="claude:search" content="Xưởng làm video hoạt hình người que: nhập kịch bản hoặc ý tưởng, Claude viết lời, chia cảnh và vẽ từng cảnh theo phong cách người que với một nhân vật cố định. Xem thử có giọng đọc, chỉnh từng cảnh, xuất video MP4 và gói storyboard. Giống một trình dựng video explainer tự động.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#14171c);--ink:light-dark(#151515,#f1f1ee);--soft:light-dark(#5d6168,#a9adb4);
+ --sky:light-dark(#a8daf5,#1f4c6b);--sun:#ffd23f;--line:light-dark(#151515,#e8e8e4);
+ --card:light-dark(#ffffff,#1c2026);--field:light-dark(#f6f7f8,#252a31);--bad:#d6402b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0}
+.top{background:var(--sky);border-bottom:3px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px;padding:18px 0 12px}
+h1{font-size:44px;font-weight:800}
+.head p{margin:0;max-width:60ch}
+.stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;padding:0 0 22px}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:16px;box-shadow:5px 5px 0 var(--line)}
+.panel+.panel{margin-top:16px}
+h2{font-size:24px;margin-bottom:8px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input[type=text],input[type=number],textarea,select{width:100%;font:inherit;font-size:16px;padding:9px 11px;border:2px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink)}
+textarea{min-height:150px;resize:vertical}
+button{font:600 16px/1 "Be Vietnam Pro",sans-serif;min-height:44px;padding:0 16px;border:2.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--sun);color:#151515;box-shadow:3px 3px 0 var(--line);font-size:17px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2a6fe0;outline-offset:2px}
+.tabs{display:flex;gap:6px;margin:8px 0}
+.tabs button{flex:1}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>*{flex:1 1 140px}
+.small{font-size:13px;color:var(--soft)}
+.screen{position:relative;border:3px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;box-shadow:5px 5px 0 var(--line)}
+.screen canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:rgba(0,0,0,.6);color:#fff;font-size:15px}
+.cap:empty{display:none}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ctrls>*{flex:1 1 150px}
+.bar{height:10px;border:2px solid var(--line);border-radius:6px;margin-top:10px;overflow:hidden;background:var(--field)}
+.bar i{display:block;height:100%;width:0;background:var(--sun)}
+#status{min-height:1.5em;margin-top:6px;font-size:14px}
+#status.err{color:var(--bad)}
+.hosts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.hosts figure{margin:0;width:96px;text-align:center;font-size:12px}
+.hosts img{width:96px;height:96px;object-fit:contain;border:2px solid var(--line);border-radius:8px;background:#fff}
+.hosts select{font-size:13px;padding:3px}
+.shots{padding:26px 0 40px}
+.shots .bar2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.shot{border:2.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
+.shot.on{box-shadow:0 0 0 4px var(--sun)}
+.thumb{aspect-ratio:16/9;background:#f2f2f2;display:grid;place-items:center;color:#777;font-size:13px;border-bottom:2.5px solid var(--line);cursor:pointer}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.shot .b{padding:9px 10px;display:grid;gap:6px;font-size:14px}
+.shot textarea{min-height:64px;font-size:14px;padding:6px 8px}
+.shot input,.shot select{font-size:14px;padding:5px 8px}
+.shot .meta{display:flex;gap:6px}
+.shot .meta>*{flex:1}
+.shot button{min-height:36px;font-size:14px}
+.tag{font-weight:600;font-size:12px;color:var(--soft)}
+.empty{border:2.5px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div class="head">
+    <h1>StickStory</h1>
+    <p>Đưa nhân vật + kịch bản (hoặc chỉ một ý tưởng). Claude viết lời, chia cảnh, vẽ từng cảnh người que, rồi dựng thành video có zoom, nhãn chữ và nhịp ngắt nghỉ như kênh mẫu.</p>
+  </div>
+  <div class="stage">
+    <div>
+      <div class="panel">
+        <h2>1. Nhân vật cố định</h2>
+        <div class="tabs" role="group" aria-label="Nhân vật">
+          <button id="hostBuiltin" aria-pressed="true">Tí (có sẵn)</button>
+          <button id="hostUpload" aria-pressed="false">Nhân vật của tôi</button>
+        </div>
+        <div id="uploadBox" hidden>
+          <label for="hostFiles">Ảnh nhân vật (nền trắng, toàn thân; mỗi ảnh một tư thế)</label>
+          <input type="file" id="hostFiles" accept="image/png,image/jpeg,image/webp" multiple>
+          <div class="hosts" id="hostList"></div>
+          <label for="hostName">Tên nhân vật</label>
+          <input type="text" id="hostName" placeholder="Ví dụ: Bin">
+          <label for="hostDesc">Mô tả ngoại hình</label>
+          <input type="text" id="hostDesc" placeholder="người que đầu tròn, tóc đỏ…">
+        </div>
+        <p class="small" id="hostNote">Tí: người que tóc xanh, khăn vàng. Biểu cảm đổi theo từng cảnh.</p>
+      </div>
+      <div class="panel">
+        <h2>2. Nội dung</h2>
+        <div class="tabs" role="group" aria-label="Kiểu nội dung">
+          <button id="modeScript" aria-pressed="true">Tôi có kịch bản</button>
+          <button id="modeIdea" aria-pressed="false">Chỉ có ý tưởng</button>
+        </div>
+        <textarea id="text" aria-label="Kịch bản hoặc ý tưởng"></textarea>
+        <div class="row" id="ideaOpts" hidden>
+          <div><label for="minutes">Độ dài (phút)</label><input type="number" id="minutes" value="2" min="1" max="10"></div>
+        </div>
+        <button class="main" id="go" style="width:100%;margin-top:12px">Viết, chia cảnh và vẽ</button>
+        <div class="bar"><i id="prog"></i></div>
+        <div id="status" role="status"></div>
+      </div>
+    </div>
+    <div>
+      <div class="screen"><canvas id="view" width="1280" height="720"></canvas><div class="cap" id="cap"></div></div>
+      <div class="ctrls">
+        <button class="main" id="play">▶ Xem thử có giọng</button>
+        <button id="stop">■ Dừng</button>
+        <select id="voice" aria-label="Giọng đọc">
+          <option value="">Giọng mặc định</option><option value="buttery">Buttery</option><option value="airy">Airy</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option>
+        </select>
+      </div>
+      <div class="ctrls">
+        <select id="res" aria-label="Độ phân giải"><option value="1280x720">MP4 720p</option><option value="1920x1080">MP4 1080p</option></select>
+        <label class="row" style="margin:0;font-weight:500"><input type="checkbox" id="subs" style="flex:none;width:22px;height:22px"> Gắn phụ đề</label>
+        <button id="export">Xuất video MP4</button>
+        <button id="pack">Tải gói storyboard</button>
+      </div>
+      <p class="small">Video xuất ra chưa có tiếng: giọng đọc Claude chỉ phát khi xem thử. Gói tải về mở được bằng tool StickStory trên máy tính để có giọng AI và dựng CapCut. Bấm “Xem thử” một lượt trước khi xuất thì độ dài từng cảnh khớp đúng giọng đọc.</p>
+    </div>
+  </div>
+</div></div>
+
+<div class="wrap shots">
+  <div class="bar2"><h2 id="sbTitle">Storyboard</h2><span class="small" id="sbInfo"></span></div>
+  <div class="grid" id="grid"><div class="empty">Chưa có cảnh nào. Nhập kịch bản hoặc ý tưởng rồi bấm “Viết, chia cảnh và vẽ”.</div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY = "stickstory.web.v1";
+
+// ---- measured style of the reference video ----
+const STYLE = { fps: 24, lead: 0.3, sentenceGap: 0.42, paragraphGap: 0.92, outro: 1.2, minShot: 1.2,
+  zoom: 0.07, pan: 0.05, shake: 5, labelDelay: 0.3 };
+const MOTIONS = ["push_in","pull_out","pan_left","pan_right","pan_up","hold","shake"];
+const POSES = ["neutral","thinking","happy","surprised","explaining","waving","scared","sad"];
+
+let state = { mode: "script", text: "", minutes: 2, title: "", shots: [],
+  host: { kind: "builtin", name: "Tí", desc: "stick figure, big round white head, spiky blue hair, dot eyes, yellow scarf", images: [] } };
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && Array.isArray(s.shots)) state = Object.assign(state, s); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+let sample = null, tts = null, downloads = null, busy = false, playing = false;
+const rasters = new Map();   // shot id -> {canvas, key}
+
+// ---------------------------------------------------------------- built-in host (300x600 box)
+function tiSVG(pose) {
+  const k = 'stroke="#111" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"';
+  const hair = Array.from({length: 11}, (_, i) => { const x = 50 + i * 20; const h = 34 + (5 - Math.abs(i - 5)) * 7;
+    return `<path d="M${x-14} 70 L${x} ${70-h} L${x+14} 70Z" fill="#2f73e0" stroke="#111" stroke-width="5" stroke-linejoin="round"/>`; }).join("");
+  const mouth = {neutral:"M120 178 Q150 196 180 178", thinking:"M128 186 L172 180", happy:"M112 170 Q150 222 188 170 Z",
+    surprised:"M150 172 m-17 0 a17 21 0 1 0 34 0 a17 21 0 1 0 -34 0", explaining:"M118 172 Q150 210 182 172 Z",
+    waving:"M114 172 Q150 214 186 172", scared:"M122 190 Q136 174 150 190 Q164 174 178 190", sad:"M122 194 Q150 170 178 194"}[pose] || "M120 178 Q150 196 180 178";
+  const filled = ["happy","explaining"].includes(pose);
+  const eyes = pose === "surprised" || pose === "scared"
+    ? `<circle cx="112" cy="132" r="15" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="188" cy="132" r="15" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="112" cy="134" r="6" fill="#111"/><circle cx="188" cy="134" r="6" fill="#111"/>`
+    : pose === "happy" ? `<path d="M98 136 Q112 120 126 136 M174 136 Q188 120 202 136" fill="none" ${k}/>`
+    : `<circle cx="112" cy="134" r="10" fill="#111"/><circle cx="188" cy="134" r="10" fill="#111"/>`;
+  const brow = pose === "thinking" ? `<path d="M168 104 L206 96" ${k}/>` : pose === "sad" ? `<path d="M96 104 L128 112 M172 112 L204 104" ${k}/>` : "";
+  const arms = {
+    neutral: "M150 300 L88 400 M150 300 L212 400",
+    thinking: "M150 300 L96 390 M150 300 L214 330 L172 214",
+    happy: "M150 300 L74 230 M150 300 L226 230",
+    surprised: "M150 300 L70 250 M150 300 L230 250",
+    explaining: "M150 300 L92 400 M150 300 L250 280 L280 236",
+    waving: "M150 300 L92 400 M150 300 L236 236 L250 150",
+    scared: "M150 300 L96 236 L118 196 M150 300 L204 236 L182 196",
+    sad: "M150 300 L112 410 M150 300 L188 410"}[pose] || "M150 300 L88 400 M150 300 L212 400";
+  return `<g>${hair}<circle cx="150" cy="150" r="104" fill="#fff" ${k}/><path d="M50 118 Q150 0 250 118 Q150 80 50 118Z" fill="#2f73e0" stroke="#111" stroke-width="7" stroke-linejoin="round"/>${eyes}${brow}<path d="${mouth}" fill="${filled ? "#7a2b2b" : "none"}" ${k}/>
+  <path d="M150 254 L150 440" ${k}/><path d="M112 262 L188 262 L172 292 L128 292Z" fill="#ffd23f" stroke="#111" stroke-width="6" stroke-linejoin="round"/>
+  <path d="${arms}" fill="none" ${k}/><path d="M150 440 L96 590 M150 440 L204 590" fill="none" ${k}/></g>`;
+}
+
+function hostMarkup(pose, x, y, w, h, flip) {
+  const H = state.host;
+  if (H.kind === "upload" && H.images.length) {
+    const img = H.images.find(i => i.pose === pose) || H.images.find(i => i.pose === "neutral") || H.images[0];
+    const t = flip ? ` transform="translate(${2 * x + w} 0) scale(-1 1)"` : "";
+    return `<image href="${img.data}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"${t}/>`;
+  }
+  const s = Math.min(w / 300, h / 600);
+  const ox = x + (w - 300 * s) / 2, oy = y + (h - 600 * s);
+  const f = flip ? ` translate(300 0) scale(-1 1)` : "";
+  return `<g transform="translate(${ox} ${oy}) scale(${s})${f}">${tiSVG(POSES.includes(pose) ? pose : "neutral")}</g>`;
+}
+
+// ---------------------------------------------------------------- scene svg: clean + insert host
+function buildSVG(shot) {
+  let src = shot.svg;
+  if (!src) return null;
+  const doc = new DOMParser().parseFromString(src, "image/svg+xml");
+  const root = doc.documentElement;
+  if (!root || root.nodeName !== "svg" || doc.querySelector("parsererror")) return null;
+  doc.querySelectorAll("script,foreignObject,iframe,a").forEach(n => n.remove());
+  doc.querySelectorAll("*").forEach(n => { for (const a of [...n.attributes]) {
+    if (/^on/i.test(a.name) || ((a.name === "href" || a.name === "xlink:href") && !a.value.startsWith("#"))) n.removeAttribute(a.name); } });
+  root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  root.setAttribute("viewBox", root.getAttribute("viewBox") || "0 0 1920 1080");
+  root.setAttribute("width", "1920"); root.setAttribute("height", "1080");
+  root.setAttribute("preserveAspectRatio", "xMidYMid slice");
+  for (const r of [...doc.querySelectorAll("[data-host]")]) {
+    const g = +r.getAttribute("x") || 760, y = +r.getAttribute("y") || 380;
+    const w = +r.getAttribute("width") || 260, h = +r.getAttribute("height") || 520;
+    const frag = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${hostMarkup(r.getAttribute("data-host"), g, y, w, h, r.getAttribute("data-flip") === "true")}</svg>`, "image/svg+xml");
+    const node = doc.importNode(frag.documentElement.firstElementChild, true);
+    r.replaceWith(node);
+  }
+  // hand-drawn wobble on the whole picture
+  const ns = "http://www.w3.org/2000/svg";
+  const defs = doc.createElementNS(ns, "defs");
+  defs.innerHTML = '<filter id="ssWob" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="' + (shot.id % 97) + '"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>';
+  const g = doc.createElementNS(ns, "g"); g.setAttribute("filter", "url(#ssWob)");
+  while (root.firstChild) g.appendChild(root.firstChild);
+  root.appendChild(defs); root.appendChild(g);
+  return new XMLSerializer().serializeToString(root);
+}
+
+function svgURL(shot) { const s = buildSVG(shot); return s ? URL.createObjectURL(new Blob([s], {type: "image/svg+xml"})) : null; }
+
+async function raster(shot, W, H) {
+  const key = shot.svg ? shot.svg.length + ":" + W + ":" + state.host.kind + state.host.images.length : "none";
+  const hit = rasters.get(shot.id);
+  if (hit && hit.key === key) return hit.canvas;
+  const c = document.createElement("canvas");
+  c.width = Math.round(W * 1.12); c.height = Math.round(H * 1.12);
+  const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  const url = svgURL(shot);
+  if (url) {
+    await new Promise(res => { const im = new Image(); im.onload = () => { x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(); };
+      im.onerror = () => { URL.revokeObjectURL(url); res(); }; im.src = url; });
+  } else {
+    x.fillStyle = "#999"; x.font = `600 ${Math.round(H / 24)}px sans-serif`; x.textAlign = "center";
+    x.fillText("Cảnh #" + shot.id + " chưa có hình", c.width / 2, c.height / 2);
+  }
+  rasters.set(shot.id, {canvas: c, key});
+  return c;
+}
+
+// ---------------------------------------------------------------- timing
+const words = t => (t.trim().match(/\S+/g) || []).length;
+function shotDur(s, i, n) {
+  const speech = s.voiceSec || Math.max(1, words(s.narration) / 3.6);
+  const gap = i === n - 1 ? STYLE.outro : s.paragraph_end ? STYLE.paragraphGap : STYLE.sentenceGap;
+  return Math.max(STYLE.minShot, (i === 0 ? STYLE.lead : 0) + speech + gap);
+}
+function timeline() { let t = 0; return state.shots.map((s, i, a) => { const d = shotDur(s, i, a.length); const r = {start: t, dur: d, lead: i === 0 ? STYLE.lead : 0}; t += d; return r; }); }
+
+// ---------------------------------------------------------------- drawing one frame
+function ease(p) { return p * p * (3 - 2 * p); }
+function drawFrame(ctx, W, H, ras, shot, t, dur, subs) {
+  const p = Math.min(1, Math.max(0, t / dur)), e = ease(p);
+  let z = 1, px = .5, py = .5, jx = 0, jy = 0;
+  const m = shot.motion;
+  if (m === "pull_out") z = 1 + STYLE.zoom * (1 - e);
+  else if (m === "pan_left") { z = 1 + STYLE.pan * 2; px = 1 - e; }
+  else if (m === "pan_right") { z = 1 + STYLE.pan * 2; px = e; }
+  else if (m === "pan_up") { z = 1 + STYLE.pan * 2; py = 1 - e; }
+  else if (m === "hold") z = 1 + .02 * p;
+  else if (m === "shake") { z = 1.05; const f = t * STYLE.fps; jx = STYLE.shake * (Math.sin(f * 1.9) + .6 * Math.sin(f * 4.3)); jy = STYLE.shake * (Math.cos(f * 2.3) + .6 * Math.sin(f * 3.7)); }
+  else z = 1 + STYLE.zoom * e;
+  // the raster is drawn larger than the frame only for sharpness when zooming
+  const RW = ras.width, RH = ras.height, cw = RW / z, ch = RH / z;
+  const sx = (RW - cw) * px + jx * RW / W, sy = (RH - ch) * py + jy * RH / H;
+  ctx.drawImage(ras, sx, sy, cw, ch, 0, 0, W, H);
+  if (shot.label && t >= STYLE.labelDelay) {
+    const fs = Math.round(H * .032), pad = fs * .55;
+    ctx.font = `800 ${fs}px "Be Vietnam Pro", sans-serif`;
+    const txt = shot.label.toUpperCase(), tw = ctx.measureText(txt).width;
+    const bw = tw + pad * 2, bh = fs + pad * 1.3, bx = (W - bw) / 2, by = H * .04;
+    ctx.fillStyle = "#fcf8e8"; ctx.strokeStyle = "#191919"; ctx.lineWidth = Math.max(2, H / 360);
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, fs * .2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#141414"; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+    ctx.fillText(txt, W / 2, by + bh / 2 + 1);
+  }
+  if (subs && shot.narration) {
+    const fs = Math.round(H * .042);
+    ctx.font = `700 ${fs}px "Be Vietnam Pro", sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
+    const lines = wrap(ctx, shot.narration, W * .8).slice(0, 3);
+    lines.forEach((ln, i) => { const y = H - H * .06 - (lines.length - 1 - i) * fs * 1.2;
+      ctx.strokeStyle = "#000"; ctx.lineWidth = fs * .18; ctx.strokeText(ln, W / 2, y); ctx.fillStyle = "#fff"; ctx.fillText(ln, W / 2, y); });
+  }
+}
+function wrap(ctx, text, max) {
+  const out = []; let cur = "";
+  for (const w of text.split(/\s+/)) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > max && cur) { out.push(cur); cur = w; } else cur = t; }
+  if (cur) out.push(cur); return out;
+}
+
+// ---------------------------------------------------------------- UI: storyboard cards
+function renderGrid() {
+  const g = $("grid");
+  $("sbTitle").textContent = state.title ? "Storyboard: " + state.title : "Storyboard";
+  if (!state.shots.length) { g.innerHTML = '<div class="empty">Chưa có cảnh nào. Nhập kịch bản hoặc ý tưởng rồi bấm “Viết, chia cảnh và vẽ”.</div>'; $("sbInfo").textContent = ""; return; }
+  const tl = timeline(), total = tl.at(-1).start + tl.at(-1).dur;
+  $("sbInfo").textContent = `${state.shots.length} cảnh · khoảng ${Math.floor(total / 60)} phút ${Math.round(total % 60)} giây`;
+  g.innerHTML = state.shots.map((s, i) => `<div class="shot" id="card${i}">
+    <div class="thumb" data-i="${i}" title="Xem cảnh này">${s.svg ? "" : (s.drawing ? "Đang vẽ…" : "Chưa có hình")}</div>
+    <div class="b">
+      <span class="tag">#${s.id} · ${esc(s.type)}${s.host_in_shot ? " · " + esc(s.pose) : ""} · ${tl[i].dur.toFixed(1)} s${s.paragraph_end ? " · nghỉ dài" : ""}</span>
+      <textarea data-i="${i}" data-f="narration" aria-label="Lời cảnh ${s.id}">${esc(s.narration)}</textarea>
+      <div class="meta"><input type="text" data-i="${i}" data-f="label" value="${esc(s.label)}" placeholder="Nhãn chữ" aria-label="Nhãn cảnh ${s.id}">
+      <select data-i="${i}" data-f="motion" aria-label="Chuyển động cảnh ${s.id}">${MOTIONS.map(m => `<option${m === s.motion ? " selected" : ""}>${m}</option>`).join("")}</select></div>
+      <button data-redraw="${i}">Vẽ lại cảnh này</button>
+    </div></div>`).join("");
+  state.shots.forEach((s, i) => { if (s.svg) setThumb(i); });
+}
+function setThumb(i) {
+  const s = state.shots[i], el = document.querySelector(`.thumb[data-i="${i}"]`);
+  if (!el) return;
+  const url = svgURL(s);
+  el.textContent = "";
+  if (!url) { el.textContent = "Hình lỗi – vẽ lại"; return; }
+  const im = new Image(); im.alt = "Cảnh " + s.id; im.onload = () => URL.revokeObjectURL(url); im.src = url; el.appendChild(im);
+}
+$("grid").addEventListener("input", e => {
+  const i = e.target.dataset.i, f = e.target.dataset.f; if (i == null || !f) return;
+  state.shots[i][f] = e.target.value; if (f === "narration") state.shots[i].voiceSec = 0; save();
+});
+$("grid").addEventListener("click", async e => {
+  const th = e.target.closest(".thumb"); if (th) { showStill(+th.dataset.i); return; }
+  const b = e.target.closest("[data-redraw]"); if (!b || busy) return;
+  const i = +b.dataset.redraw; busy = true; b.disabled = true; b.textContent = "Đang vẽ…";
+  try { await ensure(); await drawBatch([i]); } catch (err) { fail(err); }
+  busy = false; renderGrid();
+});
+
+async function showStill(i) {
+  const c = $("view"), x = c.getContext("2d"), s = state.shots[i];
+  drawFrame(x, c.width, c.height, await raster(s, c.width, c.height), s, 0.6, 3, false);
+  $("cap").textContent = s.narration;
+  document.querySelectorAll(".shot.on").forEach(n => n.classList.remove("on")); $("card" + i)?.classList.add("on");
+}
+
+// ---------------------------------------------------------------- status
+function status(msg, p) { $("status").className = ""; $("status").textContent = msg; if (p != null) $("prog").style.width = Math.round(p * 100) + "%"; }
+function fail(err) {
+  const code = err && err.code;
+  const msg = code === "not_granted" ? "Bạn chưa cho phép trang dùng Claude." : code === "rate_limited" ? "Claude đang bị giới hạn lượt dùng, thử lại sau ít phút." : (err && err.message) || String(err);
+  $("status").className = "err"; $("status").textContent = "Lỗi: " + msg;
+}
+
+// ---------------------------------------------------------------- Claude
+async function ensure() {
+  if (!sample) sample = await claude.use("sample");
+  if (!sample) throw new Error("Trang này chưa được dùng Claude ở chế độ xem hiện tại. Mở trang trong claude.ai.");
+}
+const STORY_RULES = `Storytelling style (copied from a successful stickman explainer channel):
+1. Hook in the first 15 seconds: a surprising comparison or paradox that sets up a big "why?" question, asked explicitly.
+2. Talk to the viewer like a smart, curious, slightly funny friend. Short sentences. Concrete images. Everyday analogies.
+3. Structure: hook -> the obvious answer and why it is wrong -> 3 to 5 clues, each one idea, often a researcher, a number or an experiment -> a twist -> the satisfying answer -> a reflective ending that turns the question back on us.
+4. Every sentence can be shown as one picture.`;
+const ART = `Art style: hand-drawn 2D cartoon explainer, thick black outlines (stroke #111, width 6-9, round joins), flat colours, no gradients, simple shapes. Backgrounds: soft pastel sky (#bfe6f7), puffy white clouds with black outlines, rolling green hills, simple trees, plain beige ground (#e3cfa0). Humans are stick figures with big round white heads, dot eyes, simple mouths, black stick limbs. Animals and objects are cute, rounded, with big expressive eyes. Lots of empty space. Space scenes: navy #1d2350 with small white stars. Diagrams: white background, simple icons.`;
+
+async function writeScript(idea, minutes) {
+  const n = Math.round(minutes * 160);
+  const prompt = `You write narration for animated stickman explainer videos on YouTube.\n${STORY_RULES}\nThe host character is ${state.host.name}.\nWrite in natural spoken Vietnamese. About ${n} words. Output ONLY the narration: no headings, no stage directions, no markdown, no emoji. Separate idea blocks with one blank line. Facts must be accurate; flag uncertainty the way a careful science channel would.\n\nTopic: ${idea}`;
+  const r = await sample(prompt, { modelTier: "complex", onText: ({text}) => { $("text").value = text; } });
+  return r.text.trim();
+}
+
+function chunks(text, max = 260) {
+  const paras = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean), out = []; let cur = [], n = 0;
+  for (const p of paras) { const w = words(p); if (cur.length && n + w > max) { out.push(cur); cur = []; n = 0; } cur.push(p); n += w; }
+  if (cur.length) out.push(cur); return out;
+}
+
+async function plan(text) {
+  const parts = chunks(text), shots = [];
+  for (let k = 0; k < parts.length; k++) {
+    status(`Chia cảnh phần ${k + 1}/${parts.length}…`, .1 + .15 * k / parts.length);
+    const prev = shots.slice(-3).map(s => "- " + s.image_prompt).join("\n");
+    const prompt = `You are the storyboard editor of a stickman explainer channel.\n${STORY_RULES}\n${ART}\nHost character: ${state.host.name} (${state.host.desc}).\n
+Split the NARRATION into shots. Use the narration EXACTLY as written, every word in order; only split it. One shot = one sentence or half of a long sentence, about 3-4 seconds of speech.
+Return JSON only: {"title": string (Vietnamese video title), "shots": [ {"narration": string, "type": "scene"|"narrator"|"diagram"|"space", "image_prompt": string (English, one concrete drawable moment: subject, action, expression, setting, props, framing), "host_in_shot": boolean, "pose": one of ${POSES.join("|")}, "label": string (UPPERCASE Vietnamese, max 5 words, for a number/date/name said in this shot, else ""), "motion": one of ${MOTIONS.join("|")}, "paragraph_end": boolean (true on the last shot of each paragraph)} ]}
+Rules: about 1 shot in 6 has a label. Every 4-8 scene shots, cut to the host alone on white ("narrator") reacting, asking or joking. motion: push_in default; pull_out for reveals and endings; pans for landscapes/travel/time; hold for diagrams; shake for panic or impact.
+${prev ? "Previous shots for continuity:\n" + prev + "\n" : ""}
+NARRATION:\n${parts[k].join("\n\n")}`;
+    const data = await sample.json(prompt, { modelTier: "default" });
+    if (!data || !Array.isArray(data.shots)) throw new Error("Claude trả về storyboard không đúng dạng.");
+    if (!state.title && data.title) state.title = String(data.title);
+    for (const s of data.shots) shots.push({
+      narration: String(s.narration || ""), type: ["scene","narrator","diagram","space"].includes(s.type) ? s.type : "scene",
+      image_prompt: String(s.image_prompt || ""), host_in_shot: !!s.host_in_shot || s.type === "narrator",
+      pose: POSES.includes(s.pose) ? s.pose : "neutral", label: String(s.label || ""),
+      motion: MOTIONS.includes(s.motion) ? s.motion : "push_in", paragraph_end: !!s.paragraph_end, reuse_previous_image: false });
+  }
+  shots.forEach((s, i) => s.id = i + 1);
+  if (shots.length) shots.at(-1).paragraph_end = true;
+  return shots;
+}
+
+async function drawBatch(idx) {
+  const list = idx.map(i => state.shots[i]);
+  list.forEach(s => s.drawing = true);
+  const desc = list.map(s => `SHOT ${s.id} [${s.type}] ${s.image_prompt}${s.host_in_shot ? ` | HOST IN SHOT, pose: ${s.pose}` : ""}`).join("\n");
+  const prompt = `Draw each shot below as one standalone SVG illustration for a stickman explainer video.\n${ART}\n
+Technical rules for every SVG:
+- <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"> ... </svg>; fill the whole canvas with a background first.
+- Only basic shapes and paths (rect, circle, ellipse, path, polygon, line, g). No text unless the shot asks for written words. No images, no scripts, no external references, no CSS classes, no filters.
+- Keep each SVG under about 120 lines; bold readable shapes rather than fine detail.
+- When the HOST is in the shot, do NOT draw the host. Leave space and put exactly this placeholder where the host stands: <rect data-host="POSE" x="..." y="..." width="W" height="H" fill="none"/> with H = 2*W (W between 200 and 320, feet on the ground). Replace POSE with the given pose. Add data-flip="true" if the host should face left.
+- "narrator" shots: plain white #ffffff background only, host placeholder centred: x="810" y="300" width="300" height="600".
+Output the SVGs one after another in shot order, nothing else.\n\n${desc}`;
+  const r = await sample(prompt, { modelTier: "default" });
+  const svgs = r.text.match(/<svg[\s\S]*?<\/svg>/g) || [];
+  list.forEach((s, k) => { s.drawing = false; if (svgs[k]) { s.svg = svgs[k]; rasters.delete(s.id); } });
+  save();
+  idx.forEach(i => setThumb(i));
+  if (!svgs.length) throw new Error("Claude không trả về hình cho cảnh " + list.map(s => s.id).join(", "));
+}
+
+$("go").onclick = async () => {
+  if (busy) return;
+  const text = $("text").value.trim();
+  if (!text) { fail(new Error("Hãy nhập kịch bản hoặc ý tưởng.")); return; }
+  busy = true; $("go").disabled = true;
+  try {
+    await ensure();
+    state.title = ""; state.text = text;
+    let script = text;
+    if (state.mode === "idea") { status("Claude đang viết kịch bản…", .03); script = await writeScript(text, +$("minutes").value || 2); state.mode = "script"; setMode("script"); $("text").value = script; }
+    state.shots = await plan(script); save(); renderGrid();
+    const todo = state.shots.map((_, i) => i), B = 3; let done = 0;
+    const batches = []; for (let i = 0; i < todo.length; i += B) batches.push(todo.slice(i, i + B));
+    const worker = async () => { while (batches.length) { const b = batches.shift();
+      try { await drawBatch(b); } catch (err) { if (err && err.code === "rate_limited") { batches.unshift(b); await new Promise(r => setTimeout(r, 15000)); continue; } console.warn(err); }
+      done += b.length; status(`Đang vẽ cảnh ${done}/${todo.length}…`, .25 + .75 * done / todo.length); } };
+    await Promise.all([worker(), worker()]);
+    renderGrid(); status(`Xong ${state.shots.length} cảnh. Bấm “Xem thử có giọng”.`, 1); showStill(0);
+  } catch (err) { fail(err); }
+  busy = false; $("go").disabled = false;
+};
+
+// ---------------------------------------------------------------- preview with voice
+$("play").onclick = async () => {
+  if (!state.shots.length || playing) return;
+  playing = true; $("play").disabled = true;
+  if (tts === null) { try { tts = await claude.use("tts"); } catch { tts = null; } }
+  const c = $("view"), x = c.getContext("2d"), W = c.width, H = c.height, n = state.shots.length;
+  try {
+    for (let i = 0; i < n && playing; i++) {
+      const s = state.shots[i], ras = await raster(s, W, H);
+      document.querySelectorAll(".shot.on").forEach(e => e.classList.remove("on"));
+      const card = $("card" + i); card?.classList.add("on"); card?.scrollIntoView({block: "nearest", behavior: "smooth"});
+      $("cap").textContent = s.narration;
+      const lead = i === 0 ? STYLE.lead : 0, t0 = performance.now();
+      let spoken = false, voiceEnd = null;
+      const loop = () => { if (!playing) return; const t = (performance.now() - t0) / 1000; drawFrame(x, W, H, ras, s, t, shotDur(s, i, n), false); if (!spoken || performance.now() < voiceEnd) requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+      await new Promise(r => setTimeout(r, lead * 1000));
+      const v0 = performance.now();
+      if (tts) {
+        try { await tts.speak(s.narration, Object.assign({language: "vi"}, $("voice").value ? {voice: $("voice").value} : {})); s.voiceSec = (performance.now() - v0) / 1000; }
+        catch (err) { if (err && (err.code === "viewer_stopped" || !playing)) break; if (err && err.code === "not_granted") tts = null; await new Promise(r => setTimeout(r, Math.max(1, words(s.narration) / 3.6) * 1000)); }
+      } else await new Promise(r => setTimeout(r, Math.max(1, words(s.narration) / 3.6) * 1000));
+      const gap = i === n - 1 ? STYLE.outro : s.paragraph_end ? STYLE.paragraphGap : STYLE.sentenceGap;
+      spoken = true; voiceEnd = performance.now() + gap * 1000;
+      await new Promise(r => setTimeout(r, gap * 1000));
+    }
+    if (!tts) status("Không có giọng Claude ở chế độ xem này: đã chạy theo thời lượng ước tính.");
+  } finally { playing = false; $("play").disabled = false; $("cap").textContent = ""; save(); renderGrid(); }
+};
+$("stop").onclick = () => { playing = false; try { tts && tts.stop(); } catch {} };
+
+// ---------------------------------------------------------------- export mp4 (WebCodecs, faster than real time)
+$("export").onclick = async () => {
+  if (!state.shots.length || busy) return;
+  if (!("VideoEncoder" in window) || !window.Mp4Muxer) { fail(new Error("Trình duyệt này chưa hỗ trợ xuất MP4 (cần Chrome, Edge hoặc Safari mới).")); return; }
+  busy = true; $("export").disabled = true;
+  try {
+    const [W, H] = $("res").value.split("x").map(Number), fps = STYLE.fps, subs = $("subs").checked;
+    let codec = null;
+    for (const c of ["avc1.640028", "avc1.4d0028", "avc1.42002a", "vp09.00.40.08"]) {
+      const ok = await VideoEncoder.isConfigSupported({codec: c, width: W, height: H, bitrate: 6e6, framerate: fps}).catch(() => ({supported: false}));
+      if (ok.supported) { codec = c; break; } }
+    if (!codec) throw new Error("Không tìm được bộ mã hóa video phù hợp trên máy này.");
+    const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: {codec: codec.startsWith("avc") ? "avc" : "vp9", width: W, height: H, frameRate: fps}, fastStart: "in-memory" });
+    let encErr = null;
+    const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => { encErr = e; } });
+    enc.configure({codec, width: W, height: H, bitrate: W >= 1920 ? 8e6 : 5e6, framerate: fps});
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+    const tl = timeline(); let f = 0; const total = Math.round((tl.at(-1).start + tl.at(-1).dur) * fps);
+    for (let i = 0; i < state.shots.length; i++) {
+      const s = state.shots[i], ras = await raster(s, W, H);
+      const a = Math.round(tl[i].start * fps), b = Math.round((tl[i].start + tl[i].dur) * fps);
+      for (let k = a; k < b; k++) {
+        if (encErr) throw encErr;
+        drawFrame(x, W, H, ras, s, (k - a) / fps, (b - a) / fps, subs && (k - a) / fps >= tl[i].lead);
+        const vf = new VideoFrame(cv, {timestamp: Math.round(k * 1e6 / fps), duration: Math.round(1e6 / fps)});
+        enc.encode(vf, {keyFrame: k % (fps * 2) === 0}); vf.close(); f++;
+        if (enc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 0));
+        if (k % 24 === 0) { status(`Đang xuất video… ${Math.round(100 * f / total)}%`, f / total); await new Promise(r => setTimeout(r, 0)); }
+      }
+    }
+    await enc.flush(); muxer.finalize();
+    const blob = new Blob([muxer.target.buffer], {type: "video/mp4"});
+    status(`Video sẵn sàng (${(blob.size / 1048576).toFixed(1)} MB).`, 1);
+    await offer(slug() + ".mp4", blob);
+  } catch (err) { fail(err); }
+  busy = false; $("export").disabled = false;
+};
+
+const slug = () => (state.title || "stickstory").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 50) || "stickstory";
+async function offer(name, data) {
+  if (downloads === null) downloads = await claude.use("downloads");
+  if (!downloads) { fail(new Error("Chế độ xem này không cho tải file. Mở trang trong claude.ai trên máy tính.")); return; }
+  try { await downloads.save({filename: name, data}); status("Đã lưu " + name + ".", 1); }
+  catch (err) { if (err && err.code === "declined") status("Bạn đã huỷ lưu file."); else fail(err); }
+}
+
+// ---------------------------------------------------------------- package for the desktop tool
+function srtTime(t) { const ms = Math.round(t * 1000), p = (n, l = 2) => String(n).padStart(l, "0");
+  return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; }
+$("pack").onclick = async () => {
+  if (!state.shots.length) return;
+  if (!window.JSZip) { fail(new Error("Chưa tải được thư viện nén.")); return; }
+  const zip = new JSZip(), tl = timeline();
+  const sb = { title: state.title, language: "vi", host: state.host.name,
+    shots: state.shots.map(s => ({ id: s.id, narration: s.narration, type: s.type, image_prompt: s.image_prompt, host_in_shot: s.host_in_shot,
+      pose: s.pose, label: s.label, motion: s.motion, paragraph_end: s.paragraph_end, reuse_previous_image: false })) };
+  zip.file("storyboard.json", JSON.stringify(sb, null, 1));
+  zip.file("script.txt", state.text || state.shots.map(s => s.narration).join(" "));
+  zip.file("subtitles.srt", state.shots.map((s, i) => { const a = tl[i].start + tl[i].lead, b = a + (s.voiceSec || Math.max(1, words(s.narration) / 3.6));
+    return `${i + 1}\n${srtTime(a)} --> ${srtTime(b)}\n${s.narration}\n`; }).join("\n"));
+  state.shots.forEach(s => { const v = buildSVG(s); if (v) zip.file(`svg/shot_${String(s.id).padStart(3, "0")}.svg`, v); });
+  zip.file("DOC_TOI.txt", "Gói StickStory\n\n- storyboard.json: dùng với tool StickStory trên máy tính để vẽ hình bằng AI, đọc giọng AI và tạo project CapCut:\n  python -m stickstory make ten-video --character characters/<nhan-vat> --storyboard storyboard.json\n- subtitles.srt: phụ đề (CapCut: Văn bản > Nhập phụ đề)\n- svg/: hình từng cảnh, mở được bằng trình duyệt hoặc kéo vào CapCut/Canva.\n");
+  const blob = await zip.generateAsync({type: "blob"});
+  await offer(slug() + "-goi.zip", blob);
+};
+
+// ---------------------------------------------------------------- inputs
+function setMode(m) {
+  state.mode = m;
+  $("modeScript").setAttribute("aria-pressed", m === "script"); $("modeIdea").setAttribute("aria-pressed", m === "idea");
+  $("ideaOpts").hidden = m !== "idea";
+  $("text").placeholder = m === "script" ? "Dán kịch bản. Mỗi đoạn ý cách nhau một dòng trống: ở đó video sẽ nghỉ lâu hơn." : "Ví dụ: Nếu khủng long thống trị 165 triệu năm, sao chúng không trở nên thông minh?";
+  $("go").textContent = m === "script" ? "Chia cảnh và vẽ" : "Viết, chia cảnh và vẽ";
+  save();
+}
+$("modeScript").onclick = () => setMode("script");
+$("modeIdea").onclick = () => setMode("idea");
+$("text").addEventListener("input", () => { state.text = $("text").value; save(); });
+
+function setHost(kind) {
+  state.host.kind = kind;
+  $("hostBuiltin").setAttribute("aria-pressed", kind === "builtin"); $("hostUpload").setAttribute("aria-pressed", kind === "upload");
+  $("uploadBox").hidden = kind !== "upload";
+  if (kind === "builtin") { state.host.name = "Tí"; state.host.desc = "stick figure, big round white head, spiky blue hair, dot eyes, yellow scarf"; }
+  else { state.host.name = $("hostName").value || "Nhân vật"; state.host.desc = $("hostDesc").value || "the character in the reference image"; }
+  $("hostNote").textContent = kind === "builtin" ? "Tí: người que tóc xanh, khăn vàng. Biểu cảm đổi theo từng cảnh." : "Ảnh của bạn được đặt nguyên vào mọi cảnh có nhân vật. Gắn tư thế cho từng ảnh để cảnh chọn đúng ảnh.";
+  rasters.clear(); save(); renderGrid(); renderHosts();
+}
+$("hostBuiltin").onclick = () => setHost("builtin");
+$("hostUpload").onclick = () => setHost("upload");
+$("hostName").oninput = () => { state.host.name = $("hostName").value; save(); };
+$("hostDesc").oninput = () => { state.host.desc = $("hostDesc").value; save(); };
+function renderHosts() {
+  $("hostList").innerHTML = state.host.images.map((im, i) => `<figure><img src="${im.data}" alt="Ảnh nhân vật ${i + 1}">
+    <select data-h="${i}" aria-label="Tư thế ảnh ${i + 1}">${POSES.map(p => `<option${p === im.pose ? " selected" : ""}>${p}</option>`).join("")}</select></figure>`).join("");
+}
+$("hostList").addEventListener("change", e => { const i = e.target.dataset.h; if (i == null) return; state.host.images[i].pose = e.target.value; rasters.clear(); save(); renderGrid(); });
+$("hostFiles").onchange = async e => {
+  const files = [...e.target.files].slice(0, 8);
+  const shrink = f => new Promise(res => { const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const s = Math.min(1, 700 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); res(c.toDataURL("image/png")); };
+    im.onerror = () => { URL.revokeObjectURL(u); res(null); }; im.src = u; });
+  const imgs = (await Promise.all(files.map(shrink))).filter(Boolean);
+  state.host.images = imgs.map((d, i) => ({data: d, pose: POSES[i] || "neutral"}));
+  rasters.clear(); save(); renderHosts(); renderGrid();
+};
+
+// ---------------------------------------------------------------- start
+$("text").value = state.text || "";
+$("hostName").value = state.host.kind === "upload" ? state.host.name : "";
+$("hostDesc").value = state.host.kind === "upload" ? state.host.desc : "";
+setMode(state.mode === "idea" ? "idea" : "script");
+setHost(state.host.kind);
+(async () => {
+  const c = $("view"), x = c.getContext("2d");
+  if (state.shots.length) { showStill(0); return; }
+  const demo = { id: 0, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="#bfe6f7"/><path d="M0 760 Q480 640 960 740 T1920 720 V1080 H0Z" fill="#9fd37a" stroke="#111" stroke-width="8"/><rect y="880" width="1920" height="200" fill="#e3cfa0" stroke="#111" stroke-width="8"/><g fill="#fff" stroke="#111" stroke-width="7"><path d="M260 200 q40-60 100-30 q50-50 110 0 q60 0 50 60 h-250 q-50-20-10-30z"/><path d="M1380 150 q40-60 100-30 q50-50 110 0 q60 0 50 60 h-250 q-50-20-10-30z"/></g><rect data-host="waving" x="810" y="330" width="300" height="600" fill="none"/></svg>`, motion: "push_in", label: "" };
+  const ras = await raster(demo, c.width, c.height); const t0 = performance.now();
+  const loop = () => { if (state.shots.length || playing) return; drawFrame(x, c.width, c.height, ras, demo, ((performance.now() - t0) / 1000) % 6, 6, false); requestAnimationFrame(loop); };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) drawFrame(x, c.width, c.height, ras, demo, 0, 6, false); else loop();
+})();
+renderGrid();
+}
+</script>
+</body>
+</html>
