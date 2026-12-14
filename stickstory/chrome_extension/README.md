@@ -24,7 +24,7 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
    **○ Chưa kết nối** kèm lý do.
 2. **Kịch bản + giọng đọc**: chọn file giọng: mp3, m4a, wav, ghi âm điện thoại (amr, 3gp), wma, flac, ogg, hoặc cả
    file video (mp4, mov, mkv: extension tự lấy phần tiếng). Định dạng Chrome không tự đọc được sẽ được chuyển đổi
-   bằng ffmpeg có sẵn trong extension (chạy trên máy, không gửi đi đâu). dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
+   bằng ffmpeg có sẵn trong extension (chạy trên máy, không gửi đi đâu). Rồi dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
    nhau một dòng trống.
 3. **Nhân vật**: tải 1 ảnh mẫu (nền trắng, toàn thân), đặt tên, mô tả ngoại hình.
 4. Bấm **▶ Tạo hình + dựng video**. Extension làm hết, không hỏi lại: chia cảnh và canh theo giọng (nếu chưa làm),
