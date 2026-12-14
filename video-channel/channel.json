@@ -6,6 +6,12 @@
  "topic": "Thuyết âm mưu",
  "workflow": {
   "steps": "Chủ kênh đưa ý tưởng → Claude làm từ đầu đến cuối (nghiên cứu, kịch bản, giọng, hình, dựng, master)",
-  "claude_does": "Claude làm toàn bộ; chủ kênh chỉ đưa ý tưởng"
+  "claude_does": "Claude làm toàn bộ; chủ kênh chỉ đưa ý tưởng",
+  "approvals": "Dừng chờ duyệt sau kịch bản; sau đó Claude làm tiếp tới video cuối",
+  "research": "Kể thuyết âm mưu theo góc nhìn người tin, không phản biện. Mọi khẳng định gán cho người tin ('theorists claim…'), không nói như sự thật đã kiểm chứng."
+ },
+ "promise": "Kể chuyện cuốn: không khí bí ẩn, kể như phim tài liệu khiến người xem muốn xem tập tiếp",
+ "voice": {
+  "mode": "command"
  }
 }
