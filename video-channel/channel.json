@@ -3,5 +3,9 @@
  "language": "en",
  "audience": "Người nói tiếng Anh, chủ yếu ở Mỹ, quan tâm tới các thuyết âm mưu",
  "formats": "Video dài 16:9, 10–15 phút",
- "topic": "Thuyết âm mưu"
+ "topic": "Thuyết âm mưu",
+ "workflow": {
+  "steps": "Chủ kênh đưa ý tưởng → Claude làm từ đầu đến cuối (nghiên cứu, kịch bản, giọng, hình, dựng, master)",
+  "claude_does": "Claude làm toàn bộ; chủ kênh chỉ đưa ý tưởng"
+ }
 }
