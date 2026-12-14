@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "StickStory Studio",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Kịch bản + file giọng của bạn → Google Flow vẽ hình → tự dựng video khớp giọng, có hiệu ứng.",
   "icons": {
     "16": "icons/icon16.png",
@@ -10,7 +10,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Mở StickStory Studio"
+    "default_title": "StickStory Studio (mở ở cạnh phải)"
   },
   "background": {
     "service_worker": "background.js"
@@ -20,7 +20,8 @@
     "unlimitedStorage",
     "downloads",
     "tabs",
-    "scripting"
+    "scripting",
+    "sidePanel"
   ],
   "host_permissions": [
     "https://labs.google/*",
@@ -48,5 +49,8 @@
   ],
   "optional_host_permissions": [
     "https://*/*"
-  ]
+  ],
+  "side_panel": {
+    "default_path": "studio.html"
+  }
 }

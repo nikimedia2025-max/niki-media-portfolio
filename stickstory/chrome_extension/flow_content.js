@@ -260,5 +260,19 @@
     return true;
   };
   chrome.runtime.onMessage.addListener(onMsg);
+
+  // ---------------------------------------------------------- small "StickStory" tab on the right edge of Flow
+  if (window.top === window && /flow/i.test(location.href + " " + document.title)) {
+    document.getElementById("stickstory-launcher")?.remove();
+    const host = document.createElement("div"); host.id = "stickstory-launcher";
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = `<style>
+      button{all:unset;position:fixed;right:0;top:42%;z-index:2147483646;writing-mode:vertical-rl;transform:rotate(180deg);
+        background:#ffd23f;color:#111;font:700 13px system-ui;padding:12px 7px;border:2px solid #111;border-right:0;
+        border-radius:0 10px 10px 0;cursor:pointer;box-shadow:-2px 2px 0 #111;opacity:.85}
+      button:hover{opacity:1}</style><button title="Mở StickStory ở cạnh phải">▶ StickStory</button>`;
+    root.querySelector("button").onclick = () => chrome.runtime.sendMessage({ type: "ss-open-panel" }).catch(() => {});
+    (document.body || document.documentElement).appendChild(host);
+  }
   window.__stickstoryFlowOff = () => chrome.runtime.onMessage.removeListener(onMsg);
 })();

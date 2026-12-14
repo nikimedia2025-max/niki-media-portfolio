@@ -8,7 +8,9 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
 1. Giải nén `stickstory-extension.zip` ra một thư mục (ví dụ `Documents/StickStory`).
 2. Mở Chrome, vào `chrome://extensions`, bật **Developer mode** (góc phải trên).
 3. Bấm **Load unpacked** và chọn thư mục vừa giải nén.
-4. Ghim icon StickStory lên thanh công cụ, bấm vào để mở **StickStory Studio**.
+4. Ghim icon StickStory lên thanh công cụ. Bấm icon (hoặc nút vàng **▶ StickStory** ở mép phải trang Flow) để mở
+   Studio ở **cạnh phải tab Google Flow**. Kéo mép trái của thanh bên để đổi độ rộng; nút **A− / A+** (hoặc Ctrl −/+)
+   để thu phóng; **⤢ Mở rộng** để mở Studio trong tab riêng khi cần màn hình lớn.
 5. **Cài đặt** (đều là tuỳ chọn):
    - Anthropic API key: Claude chia cảnh thông minh hơn, viết prompt hình bằng tiếng Anh, chọn hiệu ứng và nhãn chữ.
      Không có key thì mỗi câu là một cảnh và prompt hình chính là câu đó.
@@ -17,8 +19,9 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
    - Gemini API key chỉ cần khi chọn vẽ bằng Gemini API thay cho Google Flow.
 
 ## Làm một video
-1. Mở **Google Flow** trong Chrome (đã đăng nhập). Ô **3. Google Flow** trong Studio chuyển sang
-   **● Đã kết nối Google Flow** là xong, không phải bấm gì thêm.
+1. Mở **Google Flow** trong Chrome (đã đăng nhập) và mở một project, rồi mở Studio ở cạnh phải. Ô **3. Google Flow**
+   chỉ hiện **● Đã kết nối Google Flow** khi Flow tạo ảnh được ngay (thấy ô prompt và nút Tạo); nếu chưa, ô hiện
+   **○ Chưa kết nối** kèm lý do.
 2. **Kịch bản + giọng đọc**: chọn file giọng (mp3, wav, m4a…), dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
    nhau một dòng trống.
 3. **Nhân vật**: tải 1 ảnh mẫu (nền trắng, toàn thân), đặt tên, mô tả ngoại hình.

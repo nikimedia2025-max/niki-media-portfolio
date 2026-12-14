@@ -1,18 +1,18 @@
-// Opens the studio in a tab when the toolbar icon is clicked.
-chrome.action.onClicked.addListener(async () => {
-  const url = chrome.runtime.getURL("studio.html");
-  const [tab] = await chrome.tabs.query({ url });
-  if (tab) {
-    await chrome.tabs.update(tab.id, { active: true });
-    await chrome.windows.update(tab.windowId, { focused: true });
-  } else {
-    await chrome.tabs.create({ url });
-  }
-});
+// The studio lives in Chrome's side panel, on the right of the Google Flow tab.
+const panelOnClick = () => chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+chrome.runtime.onInstalled.addListener(panelOnClick);
+chrome.runtime.onStartup.addListener(panelOnClick);
+panelOnClick();
 
-// Timer for the Flow helper while its tab is hidden (hidden tabs get throttled timers).
-chrome.runtime.onMessage.addListener((msg, _s, reply) => {
-  if (msg?.type !== "ss-sleep") return;
-  setTimeout(() => reply(true), Math.min(+msg.ms || 0, 60000));
-  return true;
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  // the "StickStory" tab on the Flow page opens the panel in that window
+  if (msg?.type === "ss-open-panel" && sender.tab) {
+    chrome.sidePanel.open({ windowId: sender.tab.windowId }).then(() => reply(true), e => reply(String(e?.message || e)));
+    return true;
+  }
+  // timer for the Flow helper while its tab is hidden (hidden tabs get throttled timers)
+  if (msg?.type === "ss-sleep") {
+    setTimeout(() => reply(true), Math.min(+msg.ms || 0, 60000));
+    return true;
+  }
 });

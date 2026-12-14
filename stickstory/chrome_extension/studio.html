@@ -10,7 +10,12 @@
 <header class="top"><div class="wrap head">
   <h1>StickStory Studio</h1>
   <p>Kịch bản + file giọng đọc của anh → chia cảnh → Google Flow vẽ hình → video khớp giọng, có hiệu ứng.</p>
-  <button id="openSettings">Cài đặt</button>
+  <div class="tools">
+    <span class="zoom" role="group" aria-label="Thu phóng"><button id="zoomOut" title="Thu nhỏ">A−</button><span id="zoomVal">100%</span><button id="zoomIn" title="Phóng to">A+</button></span>
+    <button id="toTab" title="Mở StickStory trong tab riêng, rộng hơn">⤢ Mở rộng</button>
+    <button id="toPanel" title="Đưa StickStory vào cạnh phải của tab Google Flow" hidden>⇥ Mở cạnh Flow</button>
+    <button id="openSettings">Cài đặt</button>
+  </div>
 </div></header>
 
 <dialog id="settings">
@@ -51,7 +56,7 @@
   </form>
 </dialog>
 
-<main class="wrap grid2">
+<main class="wrap grid2" id="main">
   <div>
     <section class="panel">
       <h2>1. Kịch bản + giọng đọc</h2>
@@ -87,7 +92,7 @@
     </section>
   </div>
 
-  <div>
+  <div class="runcol">
     <section class="panel">
       <div class="screen"><canvas id="view" width="1280" height="720"></canvas><video id="player" controls hidden></video></div>
       <div class="row">

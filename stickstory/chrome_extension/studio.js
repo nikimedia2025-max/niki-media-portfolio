@@ -321,13 +321,19 @@ $("saveZip").onclick = async () => {
 
 // ------------------------------------------------------------------ Flow tab
 let flowNote = "", flowOk = null;
+// "connected" only when Flow can take a prompt right now (prompt box + Generate button); otherwise say why not
 function showFlow(info) {
   if (info !== undefined) flowOk = info;
-  const el = $("flowState");
-  if (!flowOk) { el.className = "flowstate off"; el.innerHTML = "○ Chưa kết nối Google Flow. Mở Google Flow trong Chrome, extension tự kết nối."; return; }
+  const el = $("flowState"), f = flowOk;
+  if (!f || !f.ready || !f.button || f.signedOut) {
+    const why = !f ? "Mở Google Flow trong Chrome (đã đăng nhập)."
+      : f.signedOut ? "Flow đang yêu cầu đăng nhập."
+      : !f.ready ? "Flow chưa ở trong project: mở một project để tạo ảnh."
+      : "Chưa thấy nút Tạo trên Flow: mở một project ở chế độ tạo ảnh.";
+    el.className = "flowstate off"; el.innerHTML = `○ Chưa kết nối Google Flow<br><span class="small">${why}</span>`; return;
+  }
   el.className = "flowstate on";
-  el.innerHTML = `● Đã kết nối Google Flow${flowOk.title ? ` <span class="small">(${esc(flowOk.title.replace(/^Google Flow\s*[–-]\s*/, "").slice(0, 60))})</span>` : ""}`
-    + (flowOk.ready ? "" : `<br><span class="small">Flow đang ở trang chủ: extension sẽ tự mở project khi chạy.</span>`)
+  el.innerHTML = `● Đã kết nối Google Flow${f.title ? ` <span class="small">(${esc(f.title.replace(/^Google Flow\s*[–-]\s*/, "").slice(0, 60))})</span>` : ""}`
     + (flowNote ? `<br><span class="small warn">Chưa tự chọn được ${esc(flowNote)}; vẫn chạy với lựa chọn hiện có của Flow.</span>` : "");
 }
 async function watchFlow() {
@@ -338,15 +344,38 @@ async function watchFlow() {
     const t = await findFlowTab();
     if (!t) return showFlow(null);
     const r = await flowSend({ type: "flow-ping" });
-    showFlow(r?.ok ? { title: t.title, ready: r.ready } : null);
+    showFlow(r?.ok ? { title: t.title, ready: r.ready, button: r.button, signedOut: r.signedOut } : null);
   } catch { showFlow(null); }
 }
 setInterval(watchFlow, 3000);
 chrome.tabs.onUpdated.addListener((_, ch) => { if (ch.status === "complete" || ch.title) watchFlow(); });
 chrome.tabs.onRemoved.addListener(() => watchFlow());
 
+// ------------------------------------------------------------------ side panel / tab, zoom
+let inPanel = true;
+const ZOOMS = [0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
+function applyZoom(z) {
+  document.documentElement.style.zoom = z; $("zoomVal").textContent = Math.round(z * 100) + "%";
+  localStorage.setItem(inPanel ? "zoomPanel" : "zoomTab", z);
+}
+const zoomBy = d => { const cur = +document.documentElement.style.zoom || 1;
+  let i = ZOOMS.findIndex(z => z >= cur - 0.001); if (i < 0) i = ZOOMS.length - 1; applyZoom(ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + d))]); };
+$("zoomIn").onclick = () => zoomBy(1);
+$("zoomOut").onclick = () => zoomBy(-1);
+document.addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey) { if (e.key === "=" || e.key === "+") { e.preventDefault(); zoomBy(1); } if (e.key === "-") { e.preventDefault(); zoomBy(-1); } } });
+$("toTab").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("studio.html") });
+$("toPanel").onclick = async () => {
+  const w = await chrome.windows.getCurrent();
+  await chrome.sidePanel.open({ windowId: w.id });
+  const t = await findFlowTab(); if (t && t.windowId === w.id) await chrome.tabs.update(t.id, { active: true });
+  const me = await chrome.tabs.getCurrent(); if (me) chrome.tabs.remove(me.id);
+};
+
 // ------------------------------------------------------------------ start
 (async () => {
+  inPanel = !(await chrome.tabs.getCurrent());     // a tab knows its own tab; the side panel does not
+  $("toTab").hidden = !inPanel; $("toPanel").hidden = inPanel;
+  applyZoom(+localStorage.getItem(inPanel ? "zoomPanel" : "zoomTab") || (inPanel ? 0.9 : 1));
   await load();
   $("text").value = P.text; showHost(); renderCards();
   try { await loadVoice(); } catch {}

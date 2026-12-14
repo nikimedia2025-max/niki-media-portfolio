@@ -48,3 +48,19 @@ fieldset{border:2px solid var(--line);border-radius:10px;margin:10px 0;padding:6
 .flowstate.on{background:#d9f7d4;color:#11640f}
 .flowstate.off{background:#f1f1f1;color:#555}
 .flowstate .warn{color:#b3261e;font-weight:600}
+
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.zoom{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--line);border-radius:10px;padding:2px;background:var(--card)}
+.zoom button{padding:4px 8px;min-height:0;border:0;box-shadow:none}
+#zoomVal{font-size:12px;width:40px;text-align:center}
+/* narrow: Chrome's side panel next to Flow */
+@media(max-width:700px){
+  h1{font-size:19px}h2{font-size:16px}
+  .head{padding:8px 10px;gap:8px}.head p{display:none}
+  .wrap{padding:0 8px}.grid2{gap:8px;padding-top:8px}
+  .panel{padding:10px;margin-bottom:10px;border-width:2px;box-shadow:2px 2px 0 var(--line);border-radius:10px}
+  .runcol{order:-1}                    /* preview, run button and progress first */
+  .row>*{flex:1 1 120px}
+  .cards{grid-template-columns:minmax(0,1fr)}
+  .tools button{padding:5px 8px}
+}
