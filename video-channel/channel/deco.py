@@ -15,6 +15,7 @@ Chữ và đồ vật:
     deco.qmarks(s, i, x, y, t)                                            dấu ? bay lên
     deco.icon(name) → svg trong (ufo · balloon · moon · pyramid · eye · camera · rocket · pin)
 """
+import re
 from urllib.parse import quote
 
 INK, RED, YEL = "#22201c", "#e2553a", "#ffd84a"
@@ -56,8 +57,15 @@ SCENES = {
 }
 
 
+def _soft(body):
+    """giữ nền và mặt đất, làm mờ đồ vật phía sau để nhân vật và chữ nổi lên"""
+    parts = re.split(r'(<g |<rect x=|<circle cx=)', body, maxsplit=1)
+    return body if len(parts) < 3 else parts[0] + '<g opacity=".38">' + parts[1] + parts[2] + '</g>'
+
+
 def backdrop(s, kind="paper"):
-    s.html.insert(0, f'<div class="a" style="left:0;top:0;width:{s.W}px;height:{s.H}px;background:{_bg(_svg(SCENES[kind]))} center/cover no-repeat"></div>')
+    body = SCENES[kind] if kind in ("paper", "board") else _soft(SCENES[kind])
+    s.html.insert(0, f'<div class="a" style="left:0;top:0;width:{s.W}px;height:{s.H}px;background:{_bg(_svg(body))} center/cover no-repeat"></div>')
 
 
 def _pop(s, sel, t, d=.35, s0=.4):
