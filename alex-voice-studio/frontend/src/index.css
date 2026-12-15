@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #08090b;
+  --color-ink-900: #0d0f13;
+  --color-ink-850: #111419;
+  --color-ink-800: #161a20;
+  --color-ink-700: #1f242c;
+  --color-ink-600: #2a313b;
+  --color-ink-500: #3a4350;
+  --color-ink-400: #5b6573;
+  --color-ink-300: #8a94a3;
+  --color-ink-200: #b8c0cc;
+  --color-ink-100: #e3e7ee;
+  --color-amber-glow: #f5a524;
+  --color-signal: #34d399;
+  --color-warn: #fbbf24;
+  --color-danger: #f87171;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "SF Pro Text", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-ink-950 text-ink-100 antialiased;
+  font-feature-settings: "tnum" 1;
+}
+::selection { background: color-mix(in srgb, var(--color-amber-glow) 35%, transparent); }
+
+@utility panel { @apply bg-ink-900 border border-ink-700 rounded-xl; }
+@utility panel-title { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-300; }
+@utility btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed; }
+@utility btn-primary { @apply btn bg-amber-glow text-ink-950 hover:brightness-110; }
+@utility btn-ghost { @apply btn text-ink-200 hover:bg-ink-700/70; }
+@utility btn-outline { @apply btn border border-ink-600 text-ink-100 hover:bg-ink-700/60; }
+@utility field { @apply w-full rounded-lg border border-ink-600 bg-ink-850 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-400 focus:border-amber-glow/70 focus:outline-none; }
+@utility label { @apply mb-1 block text-xs font-medium text-ink-300; }
+@utility chip { @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium; }
+
+input[type="range"] { accent-color: var(--color-amber-glow); }
+.scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: var(--color-ink-600); border-radius: 8px; }
+.scroll-thin::-webkit-scrollbar-track { background: transparent; }

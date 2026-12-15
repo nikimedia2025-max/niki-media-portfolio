@@ -1,0 +1,11 @@
+data/
+backend/.venv/
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+# Voice recordings are personal data: keep them out of git
+assets/voices/*.mp3
+assets/voices/*.wav
