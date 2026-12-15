@@ -9,3 +9,4 @@ __pycache__/
 # Voice recordings are personal data: keep them out of git
 assets/voices/*.mp3
 assets/voices/*.wav
+dist/

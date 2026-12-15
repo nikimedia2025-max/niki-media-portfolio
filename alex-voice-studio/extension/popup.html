@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="popup.css" />
+  <title>Alex AI Voice Studio</title>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 7v10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></span>
+      <div><b>ALEX AI VOICE</b><small id="status">Connecting…</small></div>
+    </div>
+    <a id="openStudio" class="ghost" href="#" title="Open the full studio">Studio ↗</a>
+  </header>
+
+  <section id="offline" hidden>
+    <p class="big">The studio is not running.</p>
+    <p>Start it on your Mac:</p>
+    <pre>cd alex-voice-studio
+./start.sh</pre>
+    <button id="retry" class="outline">Try again</button>
+  </section>
+
+  <main id="online" hidden>
+    <div class="row between">
+      <label class="lbl" for="text">Script</label>
+      <div class="row gap">
+        <button id="useSelection" class="ghost sm" title="Use the text selected on this page">Selection</button>
+        <button id="usePage" class="ghost sm" title="Extract the article text of this page">Whole page</button>
+      </div>
+    </div>
+    <textarea id="text" placeholder="Select text on a page, or paste a script here…"></textarea>
+    <div class="meta" id="counts">0 words · ≈ 0:00</div>
+    <input id="title" placeholder="Title (optional)" />
+
+    <div class="grid">
+      <div><label class="lbl" for="voice">Voice</label><select id="voice"></select></div>
+      <div><label class="lbl" for="model">Model</label><select id="model"></select></div>
+      <div><label class="lbl" for="format">Format</label>
+        <select id="format"><option value="mp3">MP3</option><option value="wav">WAV</option><option value="flac">FLAC</option></select></div>
+      <div><label class="lbl" for="speed">Speed <span id="speedVal">1.00×</span></label>
+        <input id="speed" type="range" min="0.7" max="1.4" step="0.05" value="1" /></div>
+    </div>
+
+    <div class="row gap actions">
+      <button id="generate" class="primary">Narrate</button>
+      <button id="preview" class="outline">Quick preview</button>
+    </div>
+    <p id="error" class="error" hidden></p>
+
+    <div id="player" class="player" hidden>
+      <button id="toggle" class="round">❚❚</button>
+      <div class="grow"><div id="npTitle" class="ellipsis"></div><div class="bar"><i id="npBar"></i></div></div>
+      <button id="stop" class="ghost sm">Stop</button>
+    </div>
+
+    <h3>Queue</h3>
+    <ul id="jobs" class="list"></ul>
+    <h3>Recent narrations</h3>
+    <ul id="outputs" class="list"></ul>
+
+    <details>
+      <summary>Settings</summary>
+      <label class="lbl" for="backend">Studio address</label>
+      <input id="backend" />
+      <label class="check"><input id="autoPlay" type="checkbox" /> Play automatically when ready</label>
+      <label class="check"><input id="srt" type="checkbox" /> Also create SRT subtitles</label>
+      <p class="hint">Shortcut: <kbd>⌥⇧A</kbd> narrates the current selection. Right-click any page or selection for more.</p>
+    </details>
+  </main>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

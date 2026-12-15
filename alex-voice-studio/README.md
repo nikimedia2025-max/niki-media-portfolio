@@ -176,6 +176,12 @@ MLX generation on the Mac.
 | `ALEX_ONLINE` | `0` | `1` lets the app reach Hugging Face to download models |
 | `ALEX_ENGINE` | `mlx` | `fake` = synthetic audio for UI development off-Mac |
 
+## Browser extension
+
+The `extension/` folder holds a Chrome/Edge/Brave extension: right-click any selection or page to
+narrate it with Alex through the local studio, with background playback and notifications. See
+[extension/README.md](extension/README.md).
+
 See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for common problems.
 
 ## Responsible use

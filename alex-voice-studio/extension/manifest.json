@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Alex AI Voice Studio",
+  "short_name": "Alex Voice",
+  "version": "1.0.0",
+  "description": "Narrate any web page or selected text with your local Alex AI Voice Studio (Qwen3-TTS on your Mac). No cloud, no account.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "Alex AI Voice Studio",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["contextMenus", "storage", "notifications", "offscreen", "downloads", "scripting", "activeTab", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "commands": {
+    "narrate-selection": {
+      "suggested_key": { "default": "Alt+Shift+A", "mac": "Alt+Shift+A" },
+      "description": "Narrate the selected text with Alex"
+    }
+  }
+}
