@@ -101,3 +101,89 @@ export function splitSentences(script) {
   shots.forEach((s, i) => s.id = i + 1);
   return shots;
 }
+
+// ------------------------------------------------------------------ editing pace ("nhịp dựng")
+const strongEnd = t => /[.!?…]["”’)]*$/.test(t), softEnd = t => /[,;:—–-]["”’)]*$/.test(t);
+const joinWords = ws => ws.map(w => String(w.text).trim()).filter(Boolean).join(" ").replace(/\s+([,.;:!?…%)”’])/g, "$1").replace(/([(“‘])\s+/g, "$1");
+
+/**
+ * Cut the voice into shots of about T seconds. Cuts only fall between two words, and prefer
+ * the breaths and the ends of sentences near the target length.
+ * words: [{text,start,end}] in order. Returns [{start,end,text}] covering 0 … duration+0.6.
+ */
+export function pace(words, T, duration) {
+  words = (words || []).filter(w => w && w.end >= w.start && String(w.text).trim());
+  const endAll = +(duration + 0.6).toFixed(3);
+  if (!words.length) return [];
+  T = Math.max(0.3, +T || 2);
+  const chunks = []; let i = 0, cut = 0;
+  while (i < words.length) {
+    let best = -1, score = Infinity;
+    for (let j = i; j < words.length; j++) {
+      const last = j === words.length - 1;
+      const next = last ? null : words[j + 1];
+      const at = last ? endAll : (words[j].end + next.start) / 2, d = at - cut;
+      if (j > i && d > (last ? 2.4 : 1.8) * T) break;
+      const gap = last ? 1 : Math.max(0, next.start - words[j].end), txt = String(words[j].text);
+      let sc = Math.abs(d - T) / T - Math.min(gap, 0.6) * 1.2 - (strongEnd(txt) ? 0.35 : softEnd(txt) ? 0.18 : 0);
+      if (d < 0.55 * T && !last) sc += 2;
+      if (!last && endAll - at < 0.6 * T) sc += 1.5;          // would leave a stub at the end
+      if (sc < score) { score = sc; best = j; }
+    }
+    const last = best === words.length - 1;
+    const end = last ? endAll : +((words[best].end + words[best + 1].start) / 2).toFixed(3);
+    chunks.push({ start: +cut.toFixed(3), end, text: joinWords(words.slice(i, best + 1)) });
+    cut = end; i = best + 1;
+  }
+  // a tiny last shot looks like a glitch: give it to the one before
+  if (chunks.length > 1 && chunks.at(-1).end - chunks.at(-1).start < 0.5 * T) {
+    const z = chunks.pop(), y = chunks.at(-1); y.end = z.end; y.text = (y.text + " " + z.text).trim();
+  }
+  return chunks;
+}
+
+/** No speech-to-text: lay the script's words over the speech parts of the voice (sentences snap to pauses). */
+export function pseudoWords(script, a) {
+  const sents = splitSentences(script); if (!sents.length) return [];
+  const ranges = alignByPauses(sents, a);
+  const speech = []; let t = a.speechStart; for (const p of a.pauses) { speech.push([t, p.start]); t = p.end; } speech.push([t, a.speechEnd]);
+  const out = [];
+  sents.forEach((s, k) => {
+    const r = ranges[k], end = Math.min(r.end, a.speechEnd);
+    let segs = speech.map(([x, y]) => [Math.max(x, r.start), Math.min(y, end)]).filter(([x, y]) => y - x > 0.01);
+    if (!segs.length) segs = [[r.start, Math.max(r.start + 0.1, end)]];
+    const L = segs.reduce((v, [x, y]) => v + y - x, 0);
+    const toT = q => { for (const [x, y] of segs) { if (q <= y - x) return x + q; q -= y - x; } return segs.at(-1)[1]; };
+    const ws = s.narration.split(/\s+/).filter(Boolean), wt = ws.map(w => letters(w) + 1), tot = wt.reduce((x, y) => x + y, 0);
+    let c = 0;
+    ws.forEach((w, n) => { const st = toT(L * c / tot); c += wt[n]; let en = toT(L * c / tot);
+      // the last word of a segment ends where the speech ends, so the pause shows up as a gap
+      out.push({ text: w, start: +st.toFixed(3), end: +Math.max(st + 0.02, en - 0.005).toFixed(3) }); });
+  });
+  return out;
+}
+
+/** 61.25 → "01:01.3" */
+export const fmtTs = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60;
+  return `${String(m).padStart(2, "0")}:${s.toFixed(1).padStart(4, "0")}`; };
+
+const TS = String.raw`(?:(\d+):)?(\d{1,3}):(\d{1,2}(?:[.,]\d+)?)`;
+const LINE = new RegExp(String.raw`^\s*\[\s*${TS}\s*[-–—>]+\s*${TS}\s*\]\s*(.*)$`);
+const secs = (h, m, s) => (+h || 0) * 3600 + (+m) * 60 + parseFloat(String(s).replace(",", "."));
+/** Lines "[00:00 - 00:02] text" → [{start,end,text}]; null when the text has no such line. Untimed lines join the line above. */
+export function parseTimed(text) {
+  const out = [];
+  for (const raw of String(text).split(/\r?\n/)) {
+    const m = raw.match(LINE);
+    if (m) out.push({ start: secs(m[1], m[2], m[3]), end: secs(m[4], m[5], m[6]), text: m[7].trim() });
+    else if (raw.trim() && out.length) out.at(-1).text = (out.at(-1).text + " " + raw.trim()).trim();
+  }
+  if (!out.length) return null;
+  for (let k = 0; k < out.length; k++) {           // keep the cuts in order and without holes
+    if (k) out[k].start = out[k - 1].end;
+    if (!(out[k].end > out[k].start + 0.05)) out[k].end = out[k].start + 0.5;
+  }
+  out[0].start = 0;
+  return out;
+}
+export const timedText = chunks => chunks.map(c => `[${fmtTs(c.start)} - ${fmtTs(c.end)}] ${c.text}`).join("\n");

@@ -43,13 +43,15 @@
         <option value="gemini-2.5-flash-image">Nano Banana (gemini-2.5-flash-image)</option>
         <option value="gemini-3-pro-image-preview">Nano Banana Pro (gemini-3-pro-image-preview)</option></select></label>
     </fieldset>
-    <fieldset><legend>Canh hình theo giọng</legend>
-      <label>Cách canh<select name="sttProvider">
-        <option value="none">Tự dò khoảng nghỉ trong giọng (miễn phí)</option>
-        <option value="elevenlabs">Chính xác từng chữ: ElevenLabs Speech-to-Text</option>
-        <option value="openai">Chính xác từng chữ: OpenAI Whisper</option></select></label>
+    <fieldset><legend>Nhận lời từ giọng (chế độ 🎙 Lấy từ giọng)</legend>
+      <label>Dịch vụ<select name="sttProvider">
+        <option value="elevenlabs">ElevenLabs Speech-to-Text</option>
+        <option value="openai">OpenAI Whisper</option></select></label>
+      <label>Ngôn ngữ giọng đọc<select name="sttLang">
+        <option value="auto">Tự nhận</option><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
       <label>ElevenLabs API key<input type="password" name="elevenKey" autocomplete="off"></label>
       <label>OpenAI API key<input type="password" name="openaiKey" autocomplete="off"></label>
+      <p class="small">Chỉ cần một trong hai key. Không có key thì dùng chế độ ✍ Tự nhập: lời được rải theo chỗ ngắt nghỉ của giọng.</p>
     </fieldset>
     <div class="row end"><button value="cancel">Đóng</button><button class="main" value="save" id="saveSettings">Lưu</button></div>
   </form>
@@ -58,7 +60,7 @@
 <main class="wrap grid2" id="main">
   <div>
     <section class="panel">
-      <h2>1. Kịch bản + giọng đọc</h2>
+      <h2>1. Giọng đọc + lời thoại</h2>
       <span class="flabel">File giọng đọc</span>
       <input type="file" id="voiceFile" accept="audio/*,video/*,.m4a,.aac,.amr,.3gp,.3ga,.wma,.flac,.ogg,.opus,.oga,.caf,.aif,.aiff,.mkv,.mov,.webm" hidden>
       <label for="voiceFile" class="addfile" id="voiceAdd">＋ Thêm file giọng đọc <span class="small">mp3, m4a, wav, ghi âm, video…</span></label>
@@ -67,11 +69,26 @@
         <label for="voiceFile" class="mini">Đổi</label><button class="mini x" id="voiceDel" title="Xoá file giọng" aria-label="Xoá file giọng">✕</button>
       </div>
       <audio id="voicePlayer" controls hidden></audio>
-      <label for="text">Kịch bản (đúng lời trong file giọng; mỗi đoạn ý cách nhau một dòng trống)</label>
-      <textarea id="text"></textarea>
+      <div class="seg" role="radiogroup" aria-label="Lấy lời thoại từ đâu">
+        <button role="radio" data-mode="voice" aria-checked="true">🎙 Lấy từ giọng</button>
+        <button role="radio" data-mode="manual" aria-checked="false">✍ Tự nhập</button>
+      </div>
+      <label for="text" id="textLabel">Lời thoại theo nhịp</label>
+      <textarea id="text" spellcheck="false"></textarea>
+      <div class="small hint" id="textHint"></div>
+      <div class="pacebox">
+        <div class="pacehead"><span class="flabel">Nhịp dựng: đổi cảnh mỗi</span><span class="paceinfo" id="paceInfo"></span></div>
+        <div class="pacerow">
+          <div class="pacechips" role="group" aria-label="Chọn nhanh nhịp dựng">
+            <button data-pace="1">1 s</button><button data-pace="1.5">1,5 s</button><button data-pace="2">2 s</button><button data-pace="3">3 s</button>
+          </div>
+          <input type="range" id="paceRange" min="0.5" max="8" step="0.1" aria-label="Nhịp dựng (giây)">
+          <span class="pacenum"><input type="number" id="paceNum" min="0.5" max="8" step="0.1" aria-label="Số giây mỗi cảnh"> giây</span>
+        </div>
+      </div>
       <div class="row">
-        <button class="main" id="plan">Chia cảnh + canh theo giọng</button>
-        <button id="realign">Canh lại giọng</button>
+        <button class="main" id="plan">Chia cảnh theo nhịp</button>
+        <button id="retrans" title="Gửi lại file giọng để nhận lời">↻ Nhận lời lại</button>
         <label class="filebtn">Nhập storyboard<input type="file" id="importSb" accept=".json,.zip" hidden></label>
       </div>
     </section>

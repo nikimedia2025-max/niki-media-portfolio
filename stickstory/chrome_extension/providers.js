@@ -84,22 +84,77 @@ For each shot: narration = the words spoken (one sentence or half of a long one,
   return { title, shots };
 }
 
+const chunkSchema = names => ({ type: "object", additionalProperties: false, required: ["title", "shots"], properties: {
+  title: { type: "string" },
+  shots: { type: "array", items: { type: "object", additionalProperties: false,
+    required: ["n", "type", "image_prompt", "characters", "pose", "label", "motion"],
+    properties: { n: { type: "integer" }, type: { type: "string", enum: ["scene", "narrator", "diagram", "space"] }, image_prompt: { type: "string" },
+      characters: { type: "array", items: names.length ? { type: "string", enum: names } : { type: "string" } },
+      pose: { type: "string", enum: POSES }, label: { type: "string" }, motion: { type: "string", enum: MOTIONS } } } } } });
+
+/**
+ * The shots are already cut to the editing pace (one per chunk of the voice); Claude only writes
+ * one picture per chunk. chunks: [{n, start, end, text}]. Returns {title, shots:[{n,…}]}.
+ */
+export async function promptsForChunks(s, { chunks, cast = [], pace = 2, onPart }) {
+  const named = cast.filter(c => c.name), main = named.find(c => c.main) || named[0];
+  const castText = named.length
+    ? "Recurring characters (the image model gets each one's reference picture, so never redescribe their look; just name who is in the shot):\n"
+      + named.map(c => `- ${c.name}${c.main ? " (main character, the narrator/host)" : ""}: ${c.desc || "see reference picture"}`).join("\n")
+      + "\nList in 'characters' exactly who appears (none for pure scenery/diagrams). Narrator shots show the main character."
+    : "There are no fixed characters; leave 'characters' empty.";
+  const fast = pace < 1.8;
+  const parts = []; for (let k = 0; k < chunks.length; k += 90) parts.push(chunks.slice(k, k + 90));
+  const out = []; let title = "";
+  for (let k = 0; k < parts.length; k++) {
+    onPart?.(k, parts.length);
+    const prev = out.slice(-3).map(x => `- #${x.n} [${x.type}] ${x.image_prompt}`).join("\n");
+    const raw = await claude(s, {
+      system: `You are the storyboard artist and editor of a stickman explainer channel.\n${STORY_RULES}\nArt style: ${ART_STYLE}\n${castText}\n
+The voice is already cut into shots at an editing pace of about ${pace} seconds per picture; each numbered line is one shot and its exact time. Return exactly one item per line, with the same n, in order. Do not merge, split or skip lines.
+For each shot: image_prompt = English, one concrete drawable moment that shows what is being said at that moment (subject, action, expression, setting, props, framing), no abstract words. ${fast ? "The pace is fast: consecutive shots of one sentence should feel like quick cuts of the same scene (wide, then medium, then close-up of a detail or reaction), keeping the setting consistent." : "Vary framing between neighbouring shots."}
+label = short UPPERCASE tag in the language of the narration (max 5 words) for a number/date/name said in this shot, else "" (rare, about 1 shot in 8); motion: push_in default, pull_out for reveals and endings, pan_left/pan_right for landscapes/travel/time, hold for diagrams, shake for panic/impact; every so often cut to ${main ? main.name : "the host"} alone on white (type narrator) reacting or asking a question when the line is a reaction or a question.`,
+      messages: [{ role: "user", content: `${prev ? "Previous shots:\n" + prev + "\n\n" : ""}SHOTS:\n${parts[k].map(c => `${c.n}. [${c.start.toFixed(1)}–${c.end.toFixed(1)} s] ${c.text || "(silence)"}`).join("\n")}` }],
+      output_config: { format: { type: "json_schema", schema: chunkSchema([...new Set(named.map(c => c.name))]) } },
+    });
+    const data = JSON.parse(raw);
+    title ||= data.title; out.push(...data.shots);
+  }
+  return { title, shots: out };
+}
+
 // ------------------------------------------------------------------ optional: word timings of the creator's voice
 /** Returns [{text,start,end}] for every spoken word, or throws. */
+/** Which speech-to-text service can run: the chosen one if it has a key, else the other one. */
+export function sttService(s) {
+  const want = s.sttProvider === "openai" ? ["openai", "elevenlabs"] : ["elevenlabs", "openai"];
+  return want.find(p => p === "openai" ? s.openaiKey : s.elevenKey) || null;
+}
+// Whisper's word list has no punctuation; put back the marks that follow each word in the full text
+function punctuate(words, full) {
+  const low = String(full || "").toLowerCase(); let pos = 0;
+  return words.map(w => {
+    const t = String(w.text).trim(), k = t ? low.indexOf(t.toLowerCase(), pos) : -1;
+    if (k < 0) return { ...w, text: t };
+    pos = k + t.length; const tail = (full.slice(pos).match(/^[^\p{L}\p{N}\s]*/u) || [""])[0]; pos += tail.length;
+    return { ...w, text: full.slice(k, k + t.length) + tail };
+  });
+}
 export async function transcribeWords(s, file) {
-  if (s.sttProvider === "openai") {
-    if (!s.openaiKey) throw new Error("Chưa có OpenAI API key.");
+  const svc = sttService(s), lang = s.sttLang && s.sttLang !== "auto" ? s.sttLang : "";
+  if (!svc) throw new Error("Chưa có ElevenLabs hoặc OpenAI API key để nhận lời từ giọng (mục Cài đặt).");
+  if (svc === "openai") {
     const fd = new FormData(); fd.append("file", file, file.name || "voice.mp3"); fd.append("model", "whisper-1");
-    fd.append("response_format", "verbose_json"); fd.append("timestamp_granularities[]", "word"); fd.append("language", "vi");
+    fd.append("response_format", "verbose_json"); fd.append("timestamp_granularities[]", "word"); if (lang) fd.append("language", lang);
     const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: `Bearer ${s.openaiKey}` }, body: fd });
     if (!r.ok) throw new Error(`OpenAI ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    return ((await r.json()).words || []).map(w => ({ text: w.word, start: w.start, end: w.end }));
+    const j = await r.json();
+    return punctuate((j.words || []).map(w => ({ text: w.word, start: w.start, end: w.end })), j.text);
   }
-  if (!s.elevenKey) throw new Error("Chưa có ElevenLabs API key.");
-  const fd = new FormData(); fd.append("file", file, file.name || "voice.mp3"); fd.append("model_id", "scribe_v1"); fd.append("language_code", "vi");
+  const fd = new FormData(); fd.append("file", file, file.name || "voice.mp3"); fd.append("model_id", "scribe_v1"); if (lang) fd.append("language_code", lang);
   const r = await fetch("https://api.elevenlabs.io/v1/speech-to-text", { method: "POST", headers: { "xi-api-key": s.elevenKey }, body: fd });
   if (!r.ok) throw new Error(`ElevenLabs ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return ((await r.json()).words || []).filter(w => (w.type || "word") === "word").map(w => ({ text: w.text, start: w.start, end: w.end }));
+  return ((await r.json()).words || []).filter(w => (w.type || "word") === "word").map(w => ({ text: String(w.text).trim(), start: w.start, end: w.end }));
 }
 
 // ------------------------------------------------------------------ pictures

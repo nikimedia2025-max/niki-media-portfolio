@@ -1,6 +1,6 @@
 import { MOTIONS, timeline, drawFrame, mixVoiceFile, exportMp4, srt } from "./render.js";
-import { POSES, putBlob, getBlob, clearBlobs, settings, planStoryboard, transcribeWords, generateImage, flowSend, findFlowTab, ensureFlowAccess } from "./providers.js";
-import { analyse, alignByPauses, alignByWords, splitSentences } from "./align.js";
+import { POSES, putBlob, getBlob, clearBlobs, settings, promptsForChunks, transcribeWords, sttService, generateImage, flowSend, findFlowTab, ensureFlowAccess } from "./providers.js";
+import { analyse, alignByPauses, alignByWords, pace, pseudoWords, parseTimed, timedText } from "./align.js";
 import { decodeAudioFile, compactVoice } from "./audio.js";
 
 const $ = id => document.getElementById(id);
@@ -9,7 +9,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const mmss = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
 // ------------------------------------------------------------------ project state
-let P = { text: "", title: "", shots: [], voiceName: "", voiceDur: 0, speech: [], musicName: "", cast: [], mainId: "" };
+let P = { text: "", title: "", shots: [], voiceName: "", voiceDur: 0, speech: [], musicName: "", cast: [], mainId: "",
+  mode: "", pace: 2, textVoice: "", textManual: null, timedPace: 0, planKey: "" };
 let stopFlag = false, working = false, lastVideo = null, voiceBuf = null, musicBuf = null, voiceURL = null;
 const bitmaps = new Map();
 
@@ -21,6 +22,8 @@ async function load() {
   if (!P.cast.length) { P.cast = [{ id: "c1", name: "", desc: "", ref: "" }]; P.mainId = "c1"; }
   if (!P.cast.some(c => c.id === P.mainId)) P.mainId = P.cast[0].id;
   for (const sh of P.shots) if (!Array.isArray(sh.cast)) sh.cast = sh.host_in_shot ? [P.mainId] : [];
+  if (P.textManual == null) P.textManual = P.text || "";
+  if (!P.mode) P.mode = P.text && P.shots.length ? "manual" : "voice";     // default: take the words from the voice
 }
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(flush, 300); };
 function flush() { clearTimeout(saveT); saveT = null; return chrome.storage.local.set({ project: P }); }
@@ -29,20 +32,22 @@ document.addEventListener("visibilitychange", () => document.hidden && saveT && 
 
 function status(msg, p, err) { $("status").textContent = msg; $("status").className = err ? "err" : ""; if (p != null) $("prog").style.width = Math.round(p * 100) + "%"; }
 const fail = e => status("Lỗi: " + (e?.message || e), null, true);
-function lock(on) { working = on; for (const id of ["plan", "realign", "runAll", "doImages", "doRender"]) $(id).disabled = on; }
+function lock(on) { working = on; for (const id of ["plan", "retrans", "runAll", "doImages", "doRender"]) $(id).disabled = on; }
 
 // ------------------------------------------------------------------ settings
 const form = $("settingsForm");
 async function fillSettings() {
   const s = await settings();
   for (const el of form.elements) { if (!el.name) continue;
-    if (el.type === "checkbox") el.checked = s[el.name] !== false; else if (s[el.name] != null) el.value = s[el.name]; }
+    if (el.type === "checkbox") el.checked = s[el.name] !== false; else if (s[el.name] != null) el.value = s[el.name];
+    if (el.tagName === "SELECT" && el.selectedIndex < 0) el.selectedIndex = 0; }
 }
 $("openSettings").onclick = async () => { await fillSettings(); $("settings").showModal(); };
 $("saveSettings").onclick = async () => {
   const s = await settings();
   for (const el of form.elements) { if (!el.name) continue; s[el.name] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; }
   await chrome.storage.local.set({ settings: s });
+  showHint(); paceInfo();
 };
 
 // ------------------------------------------------------------------ voice file
@@ -73,10 +78,15 @@ $("voiceFile").onchange = async e => {
   e.target.value = "";
   try {
     status(`Đang đọc “${f.name}”…`, 0);
-    await putBlob("voicefile", f); voiceBuf = null; P.voiceName = f.name; P.words = null;
+    await putBlob("voicefile", f); voiceBuf = null; P.voiceName = f.name; P.words = null; P.textVoice = ""; P.timedPace = 0;
     const b = await loadVoice(); P.voiceDur = b.duration; save();
-    if (P.shots.length) await align(); else status(`Đã đọc file giọng (${mmss(b.duration)}). Dán kịch bản rồi bấm “Tạo hình + dựng video”.`, 1);
-  } catch (err) { $("voiceInfo").textContent = f.name + " · không đọc được"; fail(err); }
+    if (P.mode === "voice") $("text").value = "";
+    if (P.shots.length && P.planKey?.startsWith("import|")) await align();
+    else status(`Đã đọc file giọng (${mmss(b.duration)}).`, 1);
+  } catch (err) { $("voiceInfo").textContent = f.name + " · không đọc được"; showHint(); return fail(err); }
+  if (P.mode === "voice" && sttService(await settings()) && !working) {      // take the words from the voice right away
+    lock(true); try { await fillFromVoice(); } catch (err) { fail(err); } lock(false);
+  } else { showHint(); paceInfo(); }
 };
 
 function showVoiceChip(on) { $("voiceChip").hidden = !on; $("voiceAdd").hidden = on; if (!on) $("voicePlayer").hidden = true; }
@@ -85,9 +95,9 @@ $("voiceDel").onclick = async () => {
   $("voicePlayer").pause(); $("voicePlayer").removeAttribute("src"); $("voicePlayer").load();
   if (voiceURL) URL.revokeObjectURL(voiceURL); voiceURL = null;
   await clearBlobs("voicefile"); voiceBuf = null;
-  P.voiceName = ""; P.voiceDur = 0; P.words = null; P.speech = [];
+  P.voiceName = ""; P.voiceDur = 0; P.words = null; P.speech = []; P.textVoice = ""; P.timedPace = 0;
   for (const sh of P.shots) { delete sh.start; delete sh.end; }    // the timing belonged to that voice
-  await flush(); showVoiceChip(false); renderCards();
+  await flush(); showVoiceChip(false); renderCards(); showMode();
   status("Đã xoá file giọng. Thêm file giọng mới để canh lại cảnh.", 0);
 };
 
@@ -95,15 +105,10 @@ async function align() {
   const buf = await loadVoice(); if (!buf) throw new Error("Chưa chọn file giọng đọc.");
   const s = await settings(); const a = analyse(buf);
   let ranges;
-  if (s.sttProvider && s.sttProvider !== "none") {
-    if (!P.words) { status("Đang nén giọng để gửi nhận diện…", .3); const small = await compactVoice(buf);
-      status(`Đang nhận diện từng chữ (${(small.size / 1048576).toFixed(1)} MB)…`, .5); P.words = await transcribeWords(s, small); }
-    ranges = alignByWords(P.shots, P.words, buf.duration);
-  } else ranges = alignByPauses(P.shots, a);
+  if (sttService(s)) ranges = alignByWords(P.shots, await transcribe(), buf.duration);
+  else ranges = alignByPauses(P.shots, a);
   P.shots.forEach((sh, i) => { sh.start = ranges[i].start; sh.end = ranges[i].end; });
-  // speech parts, used to duck the music under the voice
-  const sp = []; let t = a.speechStart; for (const p of a.pauses) { sp.push({ start: t, end: p.start }); t = p.end; } sp.push({ start: t, end: a.speechEnd });
-  P.speech = sp; P.voiceDur = buf.duration; save(); renderCards();
+  P.speech = speechParts(a); P.voiceDur = buf.duration; save(); renderCards();
   status(`Đã canh ${P.shots.length} cảnh theo giọng (${mmss(buf.duration)}). Bấm “Xem thử khớp giọng” để kiểm tra.`, 1);
 }
 
@@ -165,40 +170,165 @@ function castInText(text) {
   return P.cast.filter(c => c.name && new RegExp(`(^|[^\\p{L}])${c.name.toLowerCase().normalize("NFC").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "u").test(t)).map(c => c.id);
 }
 
-// ------------------------------------------------------------------ storyboard
-$("text").oninput = () => { P.text = $("text").value; save(); };
+// ------------------------------------------------------------------ words: from the voice or typed, cut to the editing pace
+// speech parts, used to duck the music under the voice
+function speechParts(a) { const sp = []; let t = a.speechStart; for (const p of a.pauses) { sp.push({ start: t, end: p.start }); t = p.end; } sp.push({ start: t, end: a.speechEnd }); return sp; }
+let voiceA = null;
+async function analysis() { const b = await loadVoice(); if (!b) return null; if (voiceA?.buf !== b) voiceA = { buf: b, a: analyse(b) }; return voiceA.a; }
+const paceVal = () => Math.max(0.5, Math.min(8, Math.round((+P.pace || 2) * 10) / 10));
+const planKey = () => [P.mode, paceVal(), $("text").value.trim(), P.voiceName].join("|");
+
+/** Words of the voice with their times (speech-to-text, kept with the project). */
+async function transcribe(force) {
+  if (P.words?.length && !force) return P.words;
+  const s = await settings();
+  if (!sttService(s)) throw new Error("Chế độ 🎙 Lấy từ giọng cần ElevenLabs hoặc OpenAI API key (⚙ Cài đặt). Không có key: chọn ✍ Tự nhập và dán kịch bản.");
+  const buf = await loadVoice(); if (!buf) throw new Error("Hãy thêm file giọng đọc trước.");
+  status("Đang nén giọng để gửi nhận lời…", .1);
+  const small = await compactVoice(buf);
+  status(`Đang nhận lời từ giọng (${(small.size / 1048576).toFixed(1)} MB, ${mmss(buf.duration)})…`, .3);
+  const w = await transcribeWords(s, small);
+  if (!w.length) throw new Error("Không nhận được chữ nào trong file giọng.");
+  P.words = w; save(); return w;
+}
+/** Voice mode: fill the box with "[00:00.0 - 00:01.6] words" lines, one per shot. */
+async function fillFromVoice(force) {
+  const w = await transcribe(force), buf = await loadVoice(), T = paceVal();
+  P.textVoice = timedText(pace(w, T, buf.duration)); P.timedPace = T;
+  if (P.mode === "voice") $("text").value = P.textVoice;
+  save(); showHint(); paceInfo();
+  status(`Đã lấy lời từ giọng: ${parseTimed(P.textVoice).length} cảnh theo nhịp ${String(T).replace(".", ",")} s. Sửa chữ nếu cần, rồi bấm “Tạo hình + dựng video”.`, 1);
+}
+/** The shots' words and times for the current mode and pace. */
+async function currentChunks() {
+  const buf = await loadVoice(); if (!buf) throw new Error("Hãy thêm file giọng đọc trước.");
+  const T = paceVal();
+  if (P.mode === "voice") {
+    if (!$("text").value.trim() || P.timedPace !== T) await fillFromVoice();
+    const c = parseTimed($("text").value);
+    if (!c) throw new Error("Không đọc được các dòng “[thời gian] lời”. Bấm “↻ Nhận lời lại” để lấy lại từ giọng.");
+    return c;
+  }
+  const text = $("text").value.trim(); if (!text) throw new Error("Hãy dán kịch bản (hoặc chọn 🎙 Lấy từ giọng).");
+  return parseTimed(text) || pace(pseudoWords(text, await analysis()), T, buf.duration);
+}
+
+function showHint() {
+  const el = $("textHint"); let msg = "", warn = false;
+  settings().then(s => {
+    if (P.mode === "voice") {
+      if (!sttService(s)) { msg = "Cần ElevenLabs hoặc OpenAI API key (⚙ Cài đặt) để tự lấy lời từ giọng. Không có key: chọn ✍ Tự nhập."; warn = true; }
+      else if (!P.voiceName) msg = "Thêm file giọng: lời sẽ tự hiện ở đây, chia sẵn theo nhịp dựng.";
+      else if (!$("text").value.trim()) msg = "Bấm “Chia cảnh theo nhịp” (hoặc thẳng “Tạo hình + dựng video”) để lấy lời từ giọng.";
+      else msg = "Sửa chữ thoải mái, giữ phần [thời gian]. Đổi nhịp dựng sẽ chia lại từ giọng (chữ đã sửa sẽ mất).";
+    } else msg = "Lời được rải theo chỗ ngắt nghỉ của giọng rồi cắt theo nhịp. Dán dòng [00:00 - 00:02] lời… nếu muốn tự đặt thời gian.";
+    el.textContent = msg; el.className = "small hint" + (warn ? " warn" : "");
+  });
+}
+let infoT;
+function paceInfo() {
+  clearTimeout(infoT);
+  infoT = setTimeout(async () => {
+    const T = paceVal(), el = $("paceInfo"), text = $("text").value.trim();
+    let n = 0, sure = true;
+    try {
+      const timed = text ? parseTimed(text) : null;
+      if (timed && (P.mode === "manual" || P.timedPace === T)) n = timed.length;
+      else if (P.mode === "voice" && P.words?.length && voiceBuf) n = pace(P.words, T, voiceBuf.duration).length;
+      else if (P.mode === "manual" && text && voiceBuf) n = pace(pseudoWords(text, await analysis()), T, voiceBuf.duration).length;
+      else if (voiceBuf) { n = Math.max(1, Math.round(voiceBuf.duration / T)); sure = false; }
+    } catch { n = 0; }
+    if (!n) { el.textContent = "Thêm file giọng để biết số cảnh"; el.className = "paceinfo"; return; }
+    el.textContent = `${sure ? "" : "≈ "}${n} cảnh · ${n} prompt tạo hình`;
+    el.className = "paceinfo" + (n > 200 ? " warn" : "");
+    el.title = n > 200 ? "Nhiều prompt: tốn nhiều lượt tạo hình và thời gian. Tăng số giây mỗi cảnh để giảm." : "";
+  }, 150);
+}
+function showPace() {
+  const T = paceVal();
+  $("paceRange").value = T; $("paceNum").value = T;
+  for (const b of document.querySelectorAll(".pacechips button")) b.setAttribute("aria-pressed", Math.abs(+b.dataset.pace - T) < 0.01);
+}
+async function setPace(v) {
+  v = Math.max(0.5, Math.min(8, Math.round((+v || 2) * 10) / 10));
+  if (v === P.pace && P.timedPace === v) return showPace();
+  P.pace = v; save(); showPace();
+  // voice mode: the words are already known, so re-cut them at once
+  if (P.mode === "voice" && P.words?.length && voiceBuf) {
+    P.textVoice = timedText(pace(P.words, v, voiceBuf.duration)); P.timedPace = v; $("text").value = P.textVoice; save();
+  }
+  paceInfo();
+}
+$("paceRange").oninput = e => setPace(e.target.value);
+$("paceNum").onchange = e => setPace(e.target.value);
+document.querySelector(".pacechips").onclick = e => { const b = e.target.closest("button[data-pace]"); if (b) setPace(b.dataset.pace); };
+
+function showMode() {
+  for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-checked", b.dataset.mode === P.mode);
+  const v = P.mode === "voice";
+  $("text").value = (v ? P.textVoice : P.textManual) || "";
+  $("textLabel").textContent = v ? "Lời thoại theo nhịp (tự lấy từ giọng)" : "Kịch bản của tôi (đúng lời trong file giọng)";
+  $("text").placeholder = v ? "[00:00.0 - 00:02.0] Lời thoại tự hiện ở đây sau khi thêm file giọng…" : "Dán kịch bản. Mỗi đoạn ý cách nhau một dòng trống.";
+  $("retrans").hidden = !v;
+  showHint(); paceInfo();
+}
+document.querySelector(".seg").onclick = async e => {
+  const b = e.target.closest("button[data-mode]"); if (!b || working || b.dataset.mode === P.mode) return;
+  P.mode = b.dataset.mode; save(); showMode();
+  if (P.mode === "voice" && !P.textVoice && P.voiceName && sttService(await settings())) {
+    lock(true); try { await fillFromVoice(); } catch (err) { fail(err); } lock(false);
+  }
+};
+$("text").oninput = () => {
+  if (P.mode === "voice") P.textVoice = $("text").value; else P.textManual = $("text").value;
+  save(); paceInfo();
+};
 async function resetImages() { for (const sh of P.shots) sh.hasImage = false; bitmaps.clear(); lastVideo = null; $("outRow").hidden = true;
   const keep = await voiceFile(); await clearBlobs("img:"); if (keep) await putBlob("voicefile", keep); }
 
-async function planCore() {
-  const text = $("text").value.trim(); if (!text) throw new Error("Hãy dán kịch bản.");
-  if (!(await voiceFile())) throw new Error("Hãy chọn file giọng đọc trước.");
-  const s = await settings();
-  let shots, title = "";
+const FRAMING = ["wide shot", "medium shot", "close-up"], MOVES = ["push_in", "pan_right", "pull_out", "pan_left"];
+const castName = n => P.cast.find(c => castLabel(c).toLowerCase() === String(n).toLowerCase())?.id;
+/** One shot per chunk of the voice; Claude (if there is a key) writes the picture for each. */
+async function buildShots() {
+  const chunks = await currentChunks(), buf = await loadVoice(), T = paceVal();
+  const had = P.shots.filter(x => x.hasImage).length;
+  if (had && !confirm(`Chia lại cảnh sẽ bỏ ${had} hình đã tạo. Tiếp tục?`)) throw new Error("Đã giữ storyboard cũ.");
+  const shots = chunks.map((c, i) => ({ id: i + 1, narration: c.text, start: +c.start.toFixed(3), end: +c.end.toFixed(3), type: "scene",
+    image_prompt: c.text ? `${c.text} (${FRAMING[i % 3]})` : "a calm establishing shot of the same scene", cast: castInText(c.text),
+    pose: "neutral", label: "", motion: T < 1.8 ? MOVES[i % 4] : "push_in", paragraph_end: /[.!?…]["”’)]*$/.test(c.text) }));
+  shots.at(-1).end = Math.max(shots.at(-1).end, +(buf.duration + 0.3).toFixed(3));
+  const s = await settings(); let title = "";
   if (s.anthropicKey) {
-    const sb = await planStoryboard(s, { script: text, cast: allCast(), onPart: (k, n) => status(`Claude đang chia cảnh (phần ${k + 1}/${n})…`, .1 + .6 * k / n) });
-    shots = sb.shots; title = sb.title;
-    for (const sh of shots) {      // names → ids
-      sh.cast = (sh.characters || []).map(n => P.cast.find(c => castLabel(c).toLowerCase() === String(n).toLowerCase())?.id).filter(Boolean);
+    const r = await promptsForChunks(s, { chunks: shots.map(x => ({ n: x.id, start: x.start, end: x.end, text: x.narration })), cast: allCast(), pace: T,
+      onPart: (k, n) => status(`Claude đang viết ${shots.length} prompt tạo hình${n > 1 ? ` (phần ${k + 1}/${n})` : ""}…`, .2 + .6 * k / n) });
+    title = r.title || "";
+    const byN = new Map(r.shots.map(x => [x.n, x]));
+    for (const sh of shots) {
+      const x = byN.get(sh.id); if (!x) continue;
+      Object.assign(sh, { type: x.type, image_prompt: x.image_prompt || sh.image_prompt, pose: x.pose, label: x.label || "", motion: x.motion });
+      sh.cast = (x.characters || []).map(castName).filter(Boolean);
       if (sh.type === "narrator" && !sh.cast.length && P.mainId) sh.cast = [P.mainId];
-      delete sh.characters; sh.host_in_shot = sh.cast.length > 0;
     }
-  } else {
-    shots = splitSentences(text);
-    for (const sh of shots) { sh.cast = castInText(sh.narration); sh.host_in_shot = sh.cast.length > 0; }
-    status("Chưa có Anthropic key: chia mỗi câu một cảnh; nhân vật được gắn theo tên trong câu.");
   }
+  for (const sh of shots) sh.host_in_shot = sh.cast.length > 0;
   await resetImages();
-  P.title = title; P.shots = shots; P.text = text;
-  await align();
+  P.shots = shots; P.title = title; P.speech = speechParts(await analysis()); P.voiceDur = buf.duration; P.planKey = planKey();
+  save(); renderCards(); if (shots.length) still(0);
+  status(`Đã chia ${shots.length} cảnh theo nhịp ${String(T).replace(".", ",")} s = ${shots.length} prompt tạo hình${s.anthropicKey ? "" : " (chưa có Anthropic key: prompt là chính lời thoại)"}.`, 1);
 }
+const stale = () => !P.shots.length || (!P.planKey?.startsWith("import|") && P.planKey !== planKey())
+  || (P.mode === "voice" && P.timedPace !== paceVal());
 $("plan").onclick = async () => {
   if (working) return;
   lock(true); stopFlag = false;
-  try { await planCore(); } catch (e) { fail(e); }
+  try { await buildShots(); } catch (e) { fail(e); }
   lock(false);
 };
-$("realign").onclick = async () => { if (working || !P.shots.length) return; lock(true); try { P.words = null; await align(); } catch (e) { fail(e); } lock(false); };
+$("retrans").onclick = async () => {
+  if (working) return; lock(true);
+  try { await fillFromVoice(true); } catch (e) { fail(e); }
+  lock(false);
+};
 
 $("importSb").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -212,7 +342,7 @@ $("importSb").onchange = async e => {
       image_prompt: String(x.image_prompt || x.narration || ""), host_in_shot: !!x.host_in_shot,
       cast: Array.isArray(x.cast) ? x.cast.filter(id => castById(id)) : (x.host_in_shot ? [P.mainId] : castInText(String(x.narration || ""))), pose: POSES.includes(x.pose) ? x.pose : "neutral",
       label: String(x.label || ""), motion: MOTIONS.includes(x.motion) ? x.motion : "push_in", paragraph_end: !!x.paragraph_end }));
-    P.text = P.shots.map(x => x.narration).join(" "); $("text").value = P.text; save();
+    P.textManual = P.shots.map(x => x.narration).join(" "); P.mode = "manual"; P.planKey = "import|" + P.voiceName; showMode(); save();
     if (await voiceFile()) await align(); else { renderCards(); status(`Đã nhập ${P.shots.length} cảnh. Chọn file giọng để canh.`); }
   } catch (err) { fail(err); }
   e.target.value = "";
@@ -221,7 +351,7 @@ $("importSb").onchange = async e => {
 function renderCards() {
   const box = $("cards");
   $("sbTitle").textContent = P.title ? "Storyboard: " + P.title : "Storyboard";
-  if (!P.shots.length) { box.innerHTML = '<div class="empty">Chưa có cảnh. Chọn file giọng, dán kịch bản rồi bấm “Chia cảnh + canh theo giọng”.</div>'; $("sbInfo").textContent = ""; return; }
+  if (!P.shots.length) { box.innerHTML = '<div class="empty">Chưa có cảnh. Thêm file giọng, chọn nhịp dựng rồi bấm “Chia cảnh theo nhịp” (hoặc thẳng “Tạo hình + dựng video”).</div>'; $("sbInfo").textContent = ""; return; }
   const nImg = P.shots.filter(s => s.hasImage).length, aligned = P.shots.every(s => s.end > s.start);
   $("sbInfo").textContent = `${P.shots.length} cảnh · ${aligned ? mmss(P.shots.at(-1).end) : "chưa canh giọng"} · hình ${nImg}/${P.shots.length}`;
   box.innerHTML = P.shots.map((s, i) => `<div class="card" id="card${i}">
@@ -418,7 +548,7 @@ $("runAll").onclick = async () => {
   if (working) return;
   lock(true); stopFlag = false;
   try {
-    if (!P.shots.length || P.text !== $("text").value.trim()) await planCore();   // script not split yet (or edited): do it now
+    if (stale()) await buildShots();     // not cut yet, or the words / pace / voice changed: cut again now
     else if (!P.shots.every(x => x.end > x.start)) await align();
     await makeImages(all()); renderCards(); await render();
   } catch (e) { fail(e); }
@@ -512,10 +642,11 @@ $("toPanel").onclick = async () => {
   $("toTab").hidden = !inPanel; $("toPanel").hidden = inPanel;
   applyZoom(+localStorage.getItem(inPanel ? "zoomPanel" : "zoomTab") || (inPanel ? 0.9 : 1));
   await load();
-  $("text").value = P.text; renderCast(); renderCards();
+  renderCast(); renderCards(); showPace(); showMode();
   showVoiceChip(!!(await getBlob("voicefile")));
   loadMusic().catch(() => showMusicChip(""));
   try { await loadVoice(); } catch {}
+  paceInfo();
   if (P.shots.length) still(0);
   watchFlow();
   chrome.storage.local.remove("flowSelectors");   // positions taught by older versions

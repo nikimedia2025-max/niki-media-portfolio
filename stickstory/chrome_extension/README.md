@@ -24,13 +24,24 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
    **○ Chưa kết nối** kèm lý do.
 2. **Kịch bản + giọng đọc**: chọn file giọng: mp3, m4a, wav, ghi âm điện thoại (amr, 3gp), wma, flac, ogg, hoặc cả
    file video (mp4, mov, mkv: extension tự lấy phần tiếng). Định dạng Chrome không tự đọc được sẽ được chuyển đổi
-   bằng ffmpeg có sẵn trong extension (chạy trên máy, không gửi đi đâu). Bấm **✕** để xoá file, **Đổi** để thay file khác. Rồi dán kịch bản **đúng lời trong file**, mỗi đoạn ý cách
-   nhau một dòng trống.
+   bằng ffmpeg có sẵn trong extension (chạy trên máy, không gửi đi đâu). Bấm **✕** để xoá file, **Đổi** để thay file khác.
+   **Lời thoại** có 2 chế độ:
+   - **🎙 Lấy từ giọng** (mặc định): thêm file giọng là extension tự nhận lời kèm thời gian từng chữ, rồi hiện sẵn
+     từng dòng `[00:00.0 - 00:01.6] lời…`, mỗi dòng là một cảnh. Sửa chữ thoải mái, giữ phần [thời gian].
+     Cần **ElevenLabs** hoặc **OpenAI** API key (⚙ Cài đặt; ngôn ngữ để "Tự nhận" hoặc chọn Tiếng Việt / English).
+     **↻ Nhận lời lại** gửi lại file giọng nếu cần.
+   - **✍ Tự nhập**: dán kịch bản đúng lời trong file giọng; extension rải lời theo chỗ ngắt nghỉ của giọng (không cần key).
+     Cũng có thể tự dán các dòng `[00:00 - 00:02] lời…` để tự đặt thời gian.
+   **Nhịp dựng**: chọn số giây đổi cảnh: nút nhanh 1 / 1,5 / 2 / 3 giây, hoặc kéo/gõ từ 0,5 đến 8 giây. Extension cắt
+   giọng theo nhịp đó, ưu tiên cắt ở chỗ ngắt hơi hoặc cuối câu (không cắt giữa chữ). Số cảnh, cũng là số prompt tạo
+   hình, hiện ngay bên cạnh; nhịp nhanh thì nhiều prompt hơn (tốn lượt tạo hình và thời gian hơn). Với Anthropic key,
+   Claude viết một prompt cho mỗi nhịp (nhịp nhanh: các cảnh của cùng một câu như những cú cắt nhanh của một cảnh: toàn,
+   trung, cận). Không có key: prompt là chính lời của nhịp đó, đổi góc máy luân phiên.
 3. **Nhân vật**: mỗi nhân vật một dòng: bấm ô ảnh để chọn ảnh mẫu (nền trắng, toàn thân), gõ tên và mô tả ngoại hình
    (tiếng Anh giúp vẽ đúng hơn). **＋ Thêm nhân vật** để thêm, **✕** để xoá, **★** để chọn nhân vật chính (người dẫn
    chuyện). Khi chia cảnh, mỗi cảnh tự được gắn những nhân vật có mặt (Claude chọn, hoặc theo tên được nhắc trong câu);
    ở từng cảnh có các nút tên để bật/tắt. Flow nhận ảnh mẫu của đúng những nhân vật trong cảnh đó.
-4. Bấm **▶ Tạo hình + dựng video**. Extension làm hết, không hỏi lại: chia cảnh và canh theo giọng (nếu chưa làm),
+4. Bấm **▶ Tạo hình + dựng video**. Extension làm hết, không hỏi lại: chia cảnh theo nhịp (nếu chưa làm, hoặc lời/nhịp vừa đổi),
    mở project nếu Flow đang ở trang chủ, chọn **Nano Banana** khung **16:9** (đổi trong Cài đặt), rồi điền prompt,
    bấm Tạo, lấy hình về lần lượt từng cảnh, cuối cùng dựng video. Đừng đóng tab Flow hay thao tác trên đó khi đang chạy.
    Cảnh nào lỗi thì để trống và chạy tiếp; xong thì bấm **Tạo lại hình** ở cảnh đó.
@@ -38,7 +49,7 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
    Trong lúc tạo hình, Chrome hiện thanh “StickStory Studio đang gỡ lỗi trình duyệt này”: đó là cách extension gõ prompt
    và bấm nút → như người thật (Flow bỏ qua cú bấm từ script). **Đừng bấm Huỷ** trên thanh đó; nó tự tắt khi chạy xong.
    Video được lưu vào Downloads/StickStory, dài đúng bằng file giọng (cộng 0,6 giây cuối).
-5. Muốn kiểm tra trước khi tạo hình: bấm **Chia cảnh + canh theo giọng**, rồi **Xem thử khớp giọng**. Cảnh nào đổi
+5. Muốn kiểm tra trước khi tạo hình: bấm **Chia cảnh theo nhịp**, rồi **Xem thử khớp giọng**. Cảnh nào đổi
    sớm hoặc muộn: sửa ô **Bắt đầu (giây)** của cảnh đó (bấm vào hình của cảnh để nhảy giọng tới đúng chỗ).
 
 ## Canh giọng hoạt động thế nào
