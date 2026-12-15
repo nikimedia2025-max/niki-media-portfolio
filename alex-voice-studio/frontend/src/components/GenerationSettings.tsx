@@ -39,7 +39,7 @@ export function GenerationSettings({ value, onChange }: { value: StudioSettings;
   const set = <K extends keyof StudioSettings>(k: K, v: StudioSettings[K]) => onChange({ ...value, [k]: v });
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-x-5 gap-y-4">
+      <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
         <div>
           <label className="label">Speaking speed · <span className="font-mono text-ink-100">{value.speed.toFixed(2)}×</span></label>
           <input type="range" min={0.7} max={1.4} step={0.05} value={value.speed} onChange={(e) => set("speed", +e.target.value)} className="w-full" />
@@ -73,7 +73,7 @@ export function GenerationSettings({ value, onChange }: { value: StudioSettings;
       </div>
       <details className="group rounded-lg border border-ink-700 bg-ink-850/60 px-3 py-2">
         <summary className="cursor-pointer select-none text-xs font-medium text-ink-300">Advanced sampling</summary>
-        <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-3">
+        <div className="mt-3 grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
           <div>
             <label className="label">Temperature · <span className="font-mono text-ink-100">{value.temperature.toFixed(2)}</span></label>
             <input type="range" min={0.3} max={1.1} step={0.05} value={value.temperature} onChange={(e) => set("temperature", +e.target.value)} className="w-full" />

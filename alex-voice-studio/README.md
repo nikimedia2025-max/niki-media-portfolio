@@ -53,7 +53,27 @@ What `setup.sh` does, in order:
 ./start.sh --dev      # Vite dev server with hot reload on :5173
 ```
 
-The backend binds to `127.0.0.1` only. `start.sh` sets `HF_HUB_OFFLINE=1`, so after setup nothing
+### Open it from other devices by IP address (phone, iPad, Windows PC)
+
+```bash
+./start.sh --lan
+```
+
+The Terminal prints addresses such as `http://192.168.1.20:8765` and an **access key**. Open that address
+on any device on the same Wi-Fi or network and enter the key once (it is remembered for 30 days).
+Generation still runs on the Mac; the other devices only use the browser. Notes:
+
+- The key is stored in `data/access_key.txt`. Delete that file to create a new key, or set your own with
+  `ALEX_ACCESS_KEY=... ./start.sh --lan`.
+- After 5 wrong keys, that device is locked out for one minute.
+- The Mac itself (127.0.0.1) never needs the key.
+- When macOS asks whether Python may accept incoming network connections, click **Allow**.
+- *Reveal in Finder* only appears on the Mac; other devices use **Download**.
+- Keep the Mac awake while it works (System Settings → Battery/Energy → prevent automatic sleeping), or run
+  `caffeinate -i ./start.sh --lan`.
+- This is for your home or office network. Do not forward the port on your router to the internet.
+
+Without `--lan`, the backend binds to `127.0.0.1` only. `start.sh` sets `HF_HUB_OFFLINE=1`, so after setup nothing
 leaves your Mac. To download another model from the UI, start with `ALEX_ONLINE=1 ./start.sh`.
 
 ## Features

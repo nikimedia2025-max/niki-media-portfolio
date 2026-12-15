@@ -109,6 +109,11 @@ export interface ChunkPreview {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
+  if (res.status === 401) {
+    // LAN mode: this device has not entered the access key yet.
+    window.location.href = "/login";
+    throw new Error("Access key required");
+  }
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;
     try {
@@ -129,7 +134,7 @@ const json = (method: string, body?: unknown): RequestInit => ({
 });
 
 export const api = {
-  system: () => request<{ memory: MemorySnapshot; engine: EngineStatus; bootstrap_error: string | null; data_dir: string; platform: { system: string } }>("/api/system"),
+  system: () => request<{ memory: MemorySnapshot; engine: EngineStatus; bootstrap_error: string | null; data_dir: string; platform: { system: string }; client_is_local: boolean; access_protected: boolean }>("/api/system"),
   models: () => request<{ tts: ModelInfo[]; stt: ModelInfo[]; default: string }>("/api/models"),
   downloadModel: (id: string) => request(`/api/models/${id}/download`, json("POST")),
   unloadModel: () => request<EngineStatus>("/api/models/unload", json("POST")),

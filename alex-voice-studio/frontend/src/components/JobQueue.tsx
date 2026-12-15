@@ -18,7 +18,7 @@ export function JobQueue({ jobs, voices, onError }: { jobs: Job[]; voices: Voice
   const visible = jobs.filter((j) => j.status !== "completed" || Date.now() / 1000 - (j.finished_at ?? 0) < 600);
 
   return (
-    <section className="panel flex min-h-0 flex-col">
+    <section className="panel flex max-h-96 min-h-0 flex-col lg:max-h-none">
       <div className="flex items-center justify-between border-b border-ink-700 px-4 py-3">
         <h2 className="panel-title">Job queue</h2>
         <span className="font-mono text-[11px] text-ink-400">

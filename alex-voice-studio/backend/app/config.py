@@ -75,6 +75,7 @@ class Settings:
     stt_model: str
     frontend_dist: Path
     assets_dir: Path
+    access_key: str | None = None  # required for non-localhost clients (LAN mode)
 
     @property
     def db_path(self) -> Path:
@@ -111,6 +112,7 @@ def load_settings() -> Settings:
         stt_model=os.environ.get("ALEX_STT_MODEL", "whisper-small"),
         frontend_dist=_env_path("ALEX_FRONTEND_DIST", PROJECT_ROOT / "frontend" / "dist"),
         assets_dir=PROJECT_ROOT / "assets",
+        access_key=os.environ.get("ALEX_ACCESS_KEY") or None,
     )
 
 

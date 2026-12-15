@@ -75,3 +75,11 @@ Stop the app and delete `data/` (database, voices, checkpoints, outputs). Models
 ### Speed setting and pitch
 Qwen3-TTS has no native speed control, so speed is changed after generation with FFmpeg `atempo`,
 which keeps the pitch. Values far from 1.0× may sound processed; 0.85×–1.15× is the transparent range.
+
+### Other devices cannot open `http://<Mac-IP>:8765` (LAN mode)
+- Start with `./start.sh --lan`; plain `./start.sh` only listens on the Mac itself.
+- Both devices must be on the same network (guest Wi-Fi often isolates devices).
+- System Settings → Network → Firewall: allow incoming connections for Python, or turn the firewall off
+  to test.
+- Use the address printed by `start.sh`. Your Mac's IP can change after a restart.
+- "Wrong access key": the key is in `data/access_key.txt` on the Mac.

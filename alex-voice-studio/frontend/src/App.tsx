@@ -55,7 +55,7 @@ export default function App() {
   useEffect(() => {
     refreshVoices().catch((e) => notify(`Backend unreachable: ${e.message}`));
     refreshOutputs();
-    api.system().then((s) => { setIsMac(s.platform.system === "Darwin"); setBootstrapError(s.bootstrap_error); }).catch(() => undefined);
+    api.system().then((s) => { setIsMac(s.platform.system === "Darwin" && s.client_is_local); setBootstrapError(s.bootstrap_error); }).catch(() => undefined);
   }, [refreshVoices, refreshOutputs, notify]);
 
   // Refresh history whenever a job completes.
@@ -105,7 +105,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-full flex-col gap-3 p-3">
+    <div className="flex min-h-full flex-col gap-3 p-2 sm:p-3 lg:h-full">
       <header className="panel flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5">
         <div className="flex items-center gap-2.5">
           <div className="grid h-8 w-8 place-items-center rounded-lg bg-amber-glow/15 text-amber-glow"><IconWave width={18} height={18} /></div>
@@ -115,7 +115,7 @@ export default function App() {
           </div>
         </div>
         <ModelSelector value={modelId} onChange={setModelId} busy={running} />
-        <div className="ml-auto flex items-center gap-4">
+        <div className="flex items-center gap-4 lg:ml-auto">
           <MemoryMeter memory={memory} engine={engine} />
           <span className={`h-2 w-2 rounded-full ${connected ? "bg-signal" : "bg-danger"}`} title={connected ? "Live" : "Reconnecting to backend…"} />
         </div>
@@ -123,10 +123,10 @@ export default function App() {
 
       {bootstrapError && <div className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-2 text-xs text-warn">{bootstrapError}</div>}
 
-      <main className="grid min-h-0 flex-1 grid-cols-[260px_minmax(0,1fr)_360px] gap-3">
+      <main className="grid flex-1 grid-cols-1 gap-3 lg:min-h-0 lg:grid-cols-[240px_minmax(0,1fr)_340px] xl:grid-cols-[260px_minmax(0,1fr)_360px]">
         <VoiceLibrary voices={voices} selected={voiceId} onSelect={setVoiceId} onChanged={() => refreshVoices().catch(() => undefined)} />
 
-        <div className="flex min-h-0 flex-col gap-3">
+        <div className="order-first flex min-h-0 flex-col gap-3 lg:order-none">
           <ScriptEditor title={title} text={text} chunkChars={settings.chunk_chars} speed={settings.speed} onTitle={setTitle} onText={setText} />
           <div className="panel p-4">
             <GenerationSettings value={settings} onChange={setSettings} />
@@ -147,7 +147,7 @@ export default function App() {
           <PlayerBar output={playing} />
         </div>
 
-        <div className="grid min-h-0 grid-rows-2 gap-3">
+        <div className="grid gap-3 lg:min-h-0 lg:grid-rows-2">
           <JobQueue jobs={jobs} voices={voices} onError={notify} />
           <History outputs={outputs} current={playing?.id ?? null} onPlay={setPlaying} onChanged={refreshOutputs} onError={notify} isMac={isMac} />
         </div>

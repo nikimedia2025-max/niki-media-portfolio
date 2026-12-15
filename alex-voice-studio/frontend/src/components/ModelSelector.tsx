@@ -18,9 +18,9 @@ export function ModelSelector({ value, onChange, busy }: { value: string; onChan
   const downloading = current?.download?.status === "downloading";
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
       <select
-        className="field w-72 py-1.5"
+        className="field w-full py-1.5 sm:w-72"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label="TTS model"

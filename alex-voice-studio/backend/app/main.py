@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import platform
 import shutil
 import subprocess
@@ -16,11 +17,12 @@ from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import __version__, memory
+from .access import COOKIE, AccessGuard, client_host, is_loopback, login_page
 from .chunking import chunk_text, estimate_seconds, verify_chunks
 from .config import MAX_CHUNK_CHARS, MIN_CHUNK_CHARS, NARRATION_WPM, STT_MODELS, TTS_MODELS, Settings, load_settings
 from .db import Database
@@ -95,8 +97,44 @@ def create_app(settings: Settings | None = None, engine: BaseEngine | None = Non
         allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_methods=["*"], allow_headers=["*"],
     )
+    guard = AccessGuard(settings.access_key)
+    app.middleware("http")(guard.middleware)
     db = state.db
     worker = state.worker
+
+    # ---- access (LAN mode) ------------------------------------------------------
+    @app.get("/login", include_in_schema=False)
+    def login_form(request: Request):
+        if guard.authorised(request):
+            return RedirectResponse("/", status_code=303)
+        return login_page()
+
+    @app.post("/api/login", include_in_schema=False)
+    async def login(request: Request):
+        host = client_host(request)
+        if request.headers.get("content-type", "").startswith("application/json"):
+            key = str((await request.json()).get("key", ""))
+        else:
+            key = str((await request.form()).get("key", ""))
+        if not guard.enabled:
+            return RedirectResponse("/", status_code=303)
+        if guard.locked(host):
+            return HTMLResponse(login_page("Too many attempts. Wait a minute and try again.").body, status_code=429)
+        if not guard.check_key(host, key):
+            return HTMLResponse(login_page("Wrong access key.").body, status_code=401)
+        resp = RedirectResponse("/", status_code=303)
+        resp.set_cookie(COOKIE, guard.token, max_age=30 * 86400, httponly=True, samesite="lax")
+        return resp
+
+    @app.post("/api/logout", include_in_schema=False)
+    def logout():
+        resp = JSONResponse({"ok": True})
+        resp.delete_cookie(COOKIE)
+        return resp
+
+    def require_local(request: Request, what: str) -> None:
+        if not is_loopback(request):
+            raise HTTPException(403, f"{what} only works on the Mac running the studio. Use Download instead.")
 
     def job_view(job: dict[str, Any]) -> dict[str, Any]:
         job = dict(job)
@@ -116,8 +154,10 @@ def create_app(settings: Settings | None = None, engine: BaseEngine | None = Non
         return {"ok": True, "version": __version__, "engine": engine.name}
 
     @app.get("/api/system")
-    def system() -> dict[str, Any]:
+    def system(request: Request) -> dict[str, Any]:
         return {
+            "client_is_local": is_loopback(request),
+            "access_protected": guard.enabled,
             "memory": memory.snapshot(),
             "engine": engine.status(),
             "worker": {"current_job": worker.current_job_id, "stage": worker.current_stage},
@@ -398,7 +438,8 @@ def create_app(settings: Settings | None = None, engine: BaseEngine | None = Non
         return FileResponse(p, filename=p.name, media_type="application/x-subrip")
 
     @app.post("/api/outputs/{output_id}/reveal")
-    def reveal(output_id: str) -> dict[str, Any]:
+    def reveal(output_id: str, request: Request) -> dict[str, Any]:
+        require_local(request, "Reveal in Finder")
         p = _output_file(output_id)
         if platform.system() != "Darwin":
             raise HTTPException(501, f"Reveal in Finder is only available on macOS. File: {p}")
@@ -406,7 +447,8 @@ def create_app(settings: Settings | None = None, engine: BaseEngine | None = Non
         return {"ok": True, "path": str(p)}
 
     @app.post("/api/reveal-outputs")
-    def reveal_folder() -> dict[str, Any]:
+    def reveal_folder(request: Request) -> dict[str, Any]:
+        require_local(request, "Opening the outputs folder")
         if platform.system() != "Darwin":
             raise HTTPException(501, f"Only available on macOS. Folder: {settings.outputs_dir}")
         subprocess.run(["open", str(settings.outputs_dir)], check=False)
@@ -468,7 +510,13 @@ def run() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     settings = load_settings()
     if settings.host not in ("127.0.0.1", "localhost", "::1"):
-        log.warning("Binding to %s exposes the studio to your network.", settings.host)
+        if not settings.access_key and os.environ.get("ALEX_ALLOW_OPEN") != "1":
+            raise SystemExit(
+                f"Refusing to listen on {settings.host} without an access key. "
+                "Use ./start.sh --lan (it creates one) or set ALEX_ACCESS_KEY."
+            )
+        log.warning("Listening on %s: other devices on your network can reach the studio%s.",
+                    settings.host, " with the access key" if settings.access_key else " WITHOUT a password")
     uvicorn.run(create_app(settings), host=settings.host, port=settings.port, log_level="info")
 
 

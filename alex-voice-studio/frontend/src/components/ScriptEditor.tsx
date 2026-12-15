@@ -46,7 +46,7 @@ export function ScriptEditor({ title, text, chunkChars, speed, onTitle, onText }
 
   const words = countWords(text);
   return (
-    <section className="panel flex min-h-0 flex-1 flex-col">
+    <section className="panel flex min-h-[320px] flex-1 flex-col lg:min-h-0">
       <div className="flex items-center gap-3 border-b border-ink-700 px-4 py-2.5">
         <input
           className="min-w-0 flex-1 bg-transparent text-base font-semibold placeholder:text-ink-500 focus:outline-none"

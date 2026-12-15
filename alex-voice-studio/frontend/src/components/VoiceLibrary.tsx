@@ -42,7 +42,7 @@ export function VoiceLibrary({ voices, selected, onSelect, onChanged }: {
   };
 
   return (
-    <aside className="panel flex min-h-0 flex-col">
+    <aside className="panel flex max-h-80 min-h-0 flex-col lg:max-h-none">
       <div className="flex items-center justify-between border-b border-ink-700 px-4 py-3">
         <h2 className="panel-title">Voice library</h2>
         <button className="btn-ghost px-2 py-1" onClick={() => setAdding(true)} title="Clone a new voice">

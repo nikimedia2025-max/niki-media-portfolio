@@ -15,7 +15,7 @@ export function MemoryMeter({ memory, engine }: { memory: MemorySnapshot | null;
   return (
     <div className="flex items-center gap-3" title={`Swap used ${memory.swap_used_gb.toFixed(2)} GB · backend RSS ${memory.process_rss_gb.toFixed(2)} GB`}>
       <IconChip className="text-ink-400" />
-      <div className="w-44">
+      <div className="w-36 sm:w-44">
         <div className="mb-1 flex justify-between font-mono text-[11px] text-ink-300">
           <span>Unified memory</span>
           <span>{memory.used_gb.toFixed(1)} / {memory.total_gb.toFixed(0)} GB</span>

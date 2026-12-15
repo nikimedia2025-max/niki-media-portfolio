@@ -13,7 +13,7 @@ export function History({ outputs, current, onPlay, onChanged, onError, isMac }:
 }) {
   const act = (fn: () => Promise<unknown>) => fn().then(onChanged).catch((e) => onError((e as Error).message));
   return (
-    <section className="panel flex min-h-0 flex-col">
+    <section className="panel flex max-h-[28rem] min-h-0 flex-col lg:max-h-none">
       <div className="flex items-center justify-between border-b border-ink-700 px-4 py-3">
         <h2 className="panel-title">History</h2>
         {isMac && (
