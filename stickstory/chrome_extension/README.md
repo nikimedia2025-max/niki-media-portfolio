@@ -32,9 +32,16 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
      **↻ Nhận lời lại** gửi lại file giọng nếu cần.
    - **✍ Tự nhập**: dán kịch bản đúng lời trong file giọng; extension rải lời theo chỗ ngắt nghỉ của giọng (không cần key).
      Cũng có thể tự dán các dòng `[00:00 - 00:02] lời…` để tự đặt thời gian.
-   **Nhịp dựng**: chọn số giây đổi cảnh: nút nhanh 1 / 1,5 / 2 / 3 giây, hoặc kéo/gõ từ 0,5 đến 8 giây. Extension cắt
-   giọng theo nhịp đó, ưu tiên cắt ở chỗ ngắt hơi hoặc cuối câu (không cắt giữa chữ). Số cảnh, cũng là số prompt tạo
-   hình, hiện ngay bên cạnh; nhịp nhanh thì nhiều prompt hơn (tốn lượt tạo hình và thời gian hơn). Với Anthropic key,
+   **Nhịp dựng** có 2 kiểu:
+   - **〰 Theo ngắt nghỉ** (mặc định): mỗi chỗ người đọc ngừng hơi hoặc hết câu là một cảnh mới. Cảnh quá ngắn
+     (dưới 0,8 giây) được gộp với cảnh bên cạnh; cảnh dài hơn mức **tối đa** (kéo thanh, 1,5 đến 8 giây) được tách ở
+     chỗ ngắt tốt nhất bên trong.
+   - **1 / 1,5 / 2 / 3 giây** (hoặc kéo/gõ 0,5 đến 8 giây): đổi cảnh khoảng mỗi N giây, vẫn chỉ cắt giữa hai chữ, ưu
+     tiên chỗ ngắt hơi gần nhất.
+   Ở cả hai kiểu, điểm cắt lấy theo khoảng lặng đo được trong chính file âm thanh (không chỉ theo mốc giờ của dịch vụ
+   nhận lời), và hình mới hiện ngay trước khi câu tiếp theo cất lên, nên hình và giọng khớp nhau.
+   Số cảnh, cũng là số prompt tạo hình, hiện ngay bên cạnh; càng nhiều cảnh càng tốn lượt tạo hình và thời gian.
+   Với Anthropic key,
    Claude viết một prompt cho mỗi nhịp (nhịp nhanh: các cảnh của cùng một câu như những cú cắt nhanh của một cảnh: toàn,
    trung, cận). Không có key: prompt là chính lời của nhịp đó, đổi góc máy luân phiên.
 3. **Nhân vật**: mỗi nhân vật một dòng: bấm ô ảnh để chọn ảnh mẫu (nền trắng, toàn thân), gõ tên và mô tả ngoại hình

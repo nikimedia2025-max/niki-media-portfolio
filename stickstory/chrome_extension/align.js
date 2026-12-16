@@ -106,40 +106,129 @@ export function splitSentences(script) {
 const strongEnd = t => /[.!?…]["”’)]*$/.test(t), softEnd = t => /[,;:—–-]["”’)]*$/.test(t);
 const joinWords = ws => ws.map(w => String(w.text).trim()).filter(Boolean).join(" ").replace(/\s+([,.;:!?…%)”’])/g, "$1").replace(/([(“‘])\s+/g, "$1");
 
+const LEAD = 0.08;     // the new picture appears just before the next words are heard
+/**
+ * For each pair of neighbouring words: how long the breath between them is and where to cut.
+ * pauses (optional) = silences measured in the audio itself; they correct the word times
+ * from speech-to-text, which are often a little off.
+ */
+function gapInfo(words, pauses = []) {
+  const n = words.length - 1, own = new Array(Math.max(0, n)).fill(null);
+  // each measured silence belongs to the one gap between words that it is closest to
+  for (const p of pauses) {
+    let best = -1, dist = Infinity, over = -1;
+    for (let j = 0; j < n; j++) {
+      const a = words[j].end, b = words[j + 1].start;
+      const d = Math.max(0, p.start - Math.max(a, b), Math.min(a, b) - p.end);
+      const o = Math.min(p.end, Math.max(a, b)) - Math.max(p.start, Math.min(a, b));
+      if (d < dist - 1e-6 || (Math.abs(d - dist) < 1e-6 && o > over)) { dist = d; over = o; best = j; }
+      if (words[j].start > p.end + 1) break;
+    }
+    if (best >= 0 && dist <= 0.15 && (!own[best] || p.end - p.start > own[best].end - own[best].start)) own[best] = p;
+  }
+  const out = [];
+  for (let j = 0; j < n; j++) {
+    const a = words[j].end, b = words[j + 1].start, p = own[j];
+    let gap = Math.max(0, b - a), cut = Math.max(a, b - LEAD);
+    if (p) { gap = Math.max(gap, p.end - p.start); cut = Math.max(p.start + 0.03, Math.min(p.end, b + 0.1) - LEAD); }
+    out.push({ gap, cut: +cut.toFixed(3) });
+  }
+  return out;
+}
+const toChunks = (words, bounds, G, endAll) => {
+  const out = []; let i = 0, start = 0;
+  for (const j of [...bounds, words.length - 1]) {
+    const end = j === words.length - 1 ? endAll : G[j].cut;
+    out.push({ start: +start.toFixed(3), end: +end.toFixed(3), text: joinWords(words.slice(i, j + 1)) });
+    start = end; i = j + 1;
+  }
+  return out;
+};
+
 /**
  * Cut the voice into shots of about T seconds. Cuts only fall between two words, and prefer
  * the breaths and the ends of sentences near the target length.
  * words: [{text,start,end}] in order. Returns [{start,end,text}] covering 0 … duration+0.6.
  */
-export function pace(words, T, duration) {
+export function pace(words, T, duration, { pauses } = {}) {
   words = (words || []).filter(w => w && w.end >= w.start && String(w.text).trim());
   const endAll = +(duration + 0.6).toFixed(3);
   if (!words.length) return [];
   T = Math.max(0.3, +T || 2);
-  const chunks = []; let i = 0, cut = 0;
+  const G = gapInfo(words, pauses), bounds = [];
+  let i = 0, cut = 0;
   while (i < words.length) {
     let best = -1, score = Infinity;
     for (let j = i; j < words.length; j++) {
       const last = j === words.length - 1;
-      const next = last ? null : words[j + 1];
-      const at = last ? endAll : (words[j].end + next.start) / 2, d = at - cut;
+      const at = last ? endAll : G[j].cut, d = at - cut;
       if (j > i && d > (last ? 2.4 : 1.8) * T) break;
-      const gap = last ? 1 : Math.max(0, next.start - words[j].end), txt = String(words[j].text);
+      const gap = last ? 1 : G[j].gap, txt = String(words[j].text);
       let sc = Math.abs(d - T) / T - Math.min(gap, 0.6) * 1.2 - (strongEnd(txt) ? 0.35 : softEnd(txt) ? 0.18 : 0);
       if (d < 0.55 * T && !last) sc += 2;
       if (!last && endAll - at < 0.6 * T) sc += 1.5;          // would leave a stub at the end
       if (sc < score) { score = sc; best = j; }
     }
-    const last = best === words.length - 1;
-    const end = last ? endAll : +((words[best].end + words[best + 1].start) / 2).toFixed(3);
-    chunks.push({ start: +cut.toFixed(3), end, text: joinWords(words.slice(i, best + 1)) });
-    cut = end; i = best + 1;
+    if (best === words.length - 1) break;
+    bounds.push(best); cut = G[best].cut; i = best + 1;
   }
+  const chunks = toChunks(words, bounds, G, endAll);
   // a tiny last shot looks like a glitch: give it to the one before
   if (chunks.length > 1 && chunks.at(-1).end - chunks.at(-1).start < 0.5 * T) {
     const z = chunks.pop(), y = chunks.at(-1); y.end = z.end; y.text = (y.text + " " + z.text).trim();
   }
   return chunks;
+}
+
+/**
+ * Cut at the voice's own breaks: every breath or end of sentence starts a new shot.
+ * Shots shorter than minLen are joined to a neighbour (across the weaker break);
+ * shots longer than maxLen are split at their best inner break.
+ */
+export function pauseCuts(words, duration, { maxLen = 4, minLen = 0.8, pauses } = {}) {
+  words = (words || []).filter(w => w && w.end >= w.start && String(w.text).trim());
+  const endAll = +(duration + 0.6).toFixed(3);
+  if (!words.length) return [];
+  maxLen = Math.max(minLen + 0.4, +maxLen || 4);
+  const G = gapInfo(words, pauses), n = words.length;
+  const strength = j => G[j].gap * 2 + (strongEnd(String(words[j].text)) ? 0.6 : softEnd(String(words[j].text)) ? 0.3 : 0);
+  let bounds = [];
+  for (let j = 0; j < n - 1; j++) {
+    const t = String(words[j].text), g = G[j].gap;
+    if (g >= 0.22 || (strongEnd(t) && g >= 0.05) || (softEnd(t) && g >= 0.12)) bounds.push(j);
+  }
+  const at = k => k < 0 ? 0 : k >= bounds.length ? endAll : G[bounds[k]].cut;   // start of segment k+1
+  // how long a shot lasts on screen with words (the silence after the last word does not count)
+  const len = q => (q >= bounds.length ? Math.min(endAll, words[n - 1].end + 0.3) : at(q)) - at(q - 1);
+  // join shots that are too short
+  for (let guard = 0; guard < 10000; guard++) {
+    let k = -1;
+    for (let q = 0; q <= bounds.length; q++) if (len(q) < minLen) { k = q; break; }
+    if (k < 0 || !bounds.length) break;
+    // segment k lies between bound k-1 and bound k: drop the weaker of the two
+    const left = k - 1 >= 0 ? k - 1 : null, right = k < bounds.length ? k : null;
+    const drop = left == null ? right : right == null ? left : strength(bounds[left]) <= strength(bounds[right]) ? left : right;
+    bounds.splice(drop, 1);
+  }
+  // split shots that are too long
+  for (let guard = 0; guard < 10000; guard++) {
+    let k = -1;
+    for (let q = 0; q <= bounds.length; q++) if (len(q) > maxLen) { k = q; break; }
+    if (k < 0) break;
+    const s0 = at(k - 1), s1 = at(k - 1) + len(k), from = k ? bounds[k - 1] + 1 : 0, to = k < bounds.length ? bounds[k] : n - 1;
+    let best = -1, score = -Infinity;
+    for (let j = from; j < to; j++) {
+      const c = G[j].cut; if (c - s0 < minLen * 0.75 || s1 - c < minLen * 0.75) continue;
+      const sc = strength(j) - Math.abs(c - (s0 + s1) / 2) / (s1 - s0) * 0.8;
+      if (sc > score) { score = sc; best = j; }
+    }
+    if (best < 0) {     // a single long word or nothing usable: accept as it is
+      for (let j = from; j < to && best < 0; j++) if (G[j].cut > s0 + 0.2 && G[j].cut < s1 - 0.2) best = j;
+      if (best < 0) break;
+    }
+    bounds.splice(k, 0, best);
+  }
+  return toChunks(words, bounds, G, endAll);
 }
 
 /** No speech-to-text: lay the script's words over the speech parts of the voice (sentences snap to pauses). */

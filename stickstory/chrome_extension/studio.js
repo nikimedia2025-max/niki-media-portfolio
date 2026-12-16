@@ -1,6 +1,6 @@
 import { MOTIONS, timeline, drawFrame, mixVoiceFile, exportMp4, srt } from "./render.js";
 import { POSES, putBlob, getBlob, clearBlobs, settings, promptsForChunks, transcribeWords, sttService, generateImage, flowSend, findFlowTab, ensureFlowAccess } from "./providers.js";
-import { analyse, alignByPauses, alignByWords, pace, pseudoWords, parseTimed, timedText } from "./align.js";
+import { analyse, alignByPauses, alignByWords, pace, pauseCuts, pseudoWords, parseTimed, timedText } from "./align.js";
 import { decodeAudioFile, compactVoice } from "./audio.js";
 
 const $ = id => document.getElementById(id);
@@ -10,7 +10,7 @@ const mmss = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}
 
 // ------------------------------------------------------------------ project state
 let P = { text: "", title: "", shots: [], voiceName: "", voiceDur: 0, speech: [], musicName: "", cast: [], mainId: "",
-  mode: "", pace: 2, textVoice: "", textManual: null, timedPace: 0, planKey: "" };
+  mode: "", pace: 2, paceMode: "pause", paceMax: 4, textVoice: "", textManual: null, timedPace: "", planKey: "" };
 let stopFlag = false, working = false, lastVideo = null, voiceBuf = null, musicBuf = null, voiceURL = null;
 const bitmaps = new Map();
 
@@ -23,6 +23,7 @@ async function load() {
   if (!P.cast.some(c => c.id === P.mainId)) P.mainId = P.cast[0].id;
   for (const sh of P.shots) if (!Array.isArray(sh.cast)) sh.cast = sh.host_in_shot ? [P.mainId] : [];
   if (P.textManual == null) P.textManual = P.text || "";
+  P.paceMode ||= "pause"; P.paceMax ||= 4;
   if (!P.mode) P.mode = P.text && P.shots.length ? "manual" : "voice";     // default: take the words from the voice
 }
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(flush, 300); };
@@ -78,7 +79,7 @@ $("voiceFile").onchange = async e => {
   e.target.value = "";
   try {
     status(`Đang đọc “${f.name}”…`, 0);
-    await putBlob("voicefile", f); voiceBuf = null; P.voiceName = f.name; P.words = null; P.textVoice = ""; P.timedPace = 0;
+    await putBlob("voicefile", f); voiceBuf = null; P.voiceName = f.name; P.words = null; P.textVoice = ""; P.timedPace = "";
     const b = await loadVoice(); P.voiceDur = b.duration; save();
     if (P.mode === "voice") $("text").value = "";
     if (P.shots.length && P.planKey?.startsWith("import|")) await align();
@@ -95,7 +96,7 @@ $("voiceDel").onclick = async () => {
   $("voicePlayer").pause(); $("voicePlayer").removeAttribute("src"); $("voicePlayer").load();
   if (voiceURL) URL.revokeObjectURL(voiceURL); voiceURL = null;
   await clearBlobs("voicefile"); voiceBuf = null;
-  P.voiceName = ""; P.voiceDur = 0; P.words = null; P.speech = []; P.textVoice = ""; P.timedPace = 0;
+  P.voiceName = ""; P.voiceDur = 0; P.words = null; P.speech = []; P.textVoice = ""; P.timedPace = "";
   for (const sh of P.shots) { delete sh.start; delete sh.end; }    // the timing belonged to that voice
   await flush(); showVoiceChip(false); renderCards(); showMode();
   status("Đã xoá file giọng. Thêm file giọng mới để canh lại cảnh.", 0);
@@ -175,8 +176,19 @@ function castInText(text) {
 function speechParts(a) { const sp = []; let t = a.speechStart; for (const p of a.pauses) { sp.push({ start: t, end: p.start }); t = p.end; } sp.push({ start: t, end: a.speechEnd }); return sp; }
 let voiceA = null;
 async function analysis() { const b = await loadVoice(); if (!b) return null; if (voiceA?.buf !== b) voiceA = { buf: b, a: analyse(b) }; return voiceA.a; }
-const paceVal = () => Math.max(0.5, Math.min(8, Math.round((+P.pace || 2) * 10) / 10));
-const planKey = () => [P.mode, paceVal(), $("text").value.trim(), P.voiceName].join("|");
+// two kinds of pace: "pause" = cut at the voice's own breaks (the slider is the longest shot allowed),
+// "fixed" = a new picture about every N seconds (still cut between words, at the nearest breath)
+const byPause = () => P.paceMode === "pause";
+const clampPace = v => byPause() ? Math.max(1.5, Math.min(8, Math.round((+v || 4) * 10) / 10)) : Math.max(0.5, Math.min(8, Math.round((+v || 2) * 10) / 10));
+const paceVal = () => clampPace(byPause() ? P.paceMax : P.pace);
+const paceKey = () => (byPause() ? "p" : "f") + paceVal();
+const paceName = () => byPause() ? `theo ngắt nghỉ của giọng (tối đa ${String(paceVal()).replace(".", ",")} s/cảnh)` : `theo nhịp ${String(paceVal()).replace(".", ",")} s`;
+const planKey = () => [P.mode, paceKey(), $("text").value.trim(), P.voiceName].join("|");
+/** Words → shots for the current pace; the silences measured in the audio fix the exact cut points. */
+async function cutWords(words, duration) {
+  const pauses = (await analysis())?.pauses || [];
+  return byPause() ? pauseCuts(words, duration, { maxLen: paceVal(), pauses }) : pace(words, paceVal(), duration, { pauses });
+}
 
 /** Words of the voice with their times (speech-to-text, kept with the project). */
 async function transcribe(force) {
@@ -193,24 +205,23 @@ async function transcribe(force) {
 }
 /** Voice mode: fill the box with "[00:00.0 - 00:01.6] words" lines, one per shot. */
 async function fillFromVoice(force) {
-  const w = await transcribe(force), buf = await loadVoice(), T = paceVal();
-  P.textVoice = timedText(pace(w, T, buf.duration)); P.timedPace = T;
+  const w = await transcribe(force), buf = await loadVoice();
+  P.textVoice = timedText(await cutWords(w, buf.duration)); P.timedPace = paceKey();
   if (P.mode === "voice") $("text").value = P.textVoice;
   save(); showHint(); paceInfo();
-  status(`Đã lấy lời từ giọng: ${parseTimed(P.textVoice).length} cảnh theo nhịp ${String(T).replace(".", ",")} s. Sửa chữ nếu cần, rồi bấm “Tạo hình + dựng video”.`, 1);
+  status(`Đã lấy lời từ giọng: ${parseTimed(P.textVoice).length} cảnh ${paceName()}. Sửa chữ nếu cần, rồi bấm “Tạo hình + dựng video”.`, 1);
 }
 /** The shots' words and times for the current mode and pace. */
 async function currentChunks() {
   const buf = await loadVoice(); if (!buf) throw new Error("Hãy thêm file giọng đọc trước.");
-  const T = paceVal();
   if (P.mode === "voice") {
-    if (!$("text").value.trim() || P.timedPace !== T) await fillFromVoice();
+    if (!$("text").value.trim() || P.timedPace !== paceKey()) await fillFromVoice();
     const c = parseTimed($("text").value);
     if (!c) throw new Error("Không đọc được các dòng “[thời gian] lời”. Bấm “↻ Nhận lời lại” để lấy lại từ giọng.");
     return c;
   }
   const text = $("text").value.trim(); if (!text) throw new Error("Hãy dán kịch bản (hoặc chọn 🎙 Lấy từ giọng).");
-  return parseTimed(text) || pace(pseudoWords(text, await analysis()), T, buf.duration);
+  return parseTimed(text) || cutWords(pseudoWords(text, await analysis()), buf.duration);
 }
 
 function showHint() {
@@ -230,13 +241,14 @@ function paceInfo() {
   clearTimeout(infoT);
   infoT = setTimeout(async () => {
     const T = paceVal(), el = $("paceInfo"), text = $("text").value.trim();
+    $("paceLabel").textContent = byPause() ? "Nhịp dựng: theo ngắt nghỉ · cảnh dài tối đa" : "Nhịp dựng: đổi cảnh mỗi";
     let n = 0, sure = true;
     try {
       const timed = text ? parseTimed(text) : null;
-      if (timed && (P.mode === "manual" || P.timedPace === T)) n = timed.length;
-      else if (P.mode === "voice" && P.words?.length && voiceBuf) n = pace(P.words, T, voiceBuf.duration).length;
-      else if (P.mode === "manual" && text && voiceBuf) n = pace(pseudoWords(text, await analysis()), T, voiceBuf.duration).length;
-      else if (voiceBuf) { n = Math.max(1, Math.round(voiceBuf.duration / T)); sure = false; }
+      if (timed && (P.mode === "manual" || P.timedPace === paceKey())) n = timed.length;
+      else if (P.mode === "voice" && P.words?.length && voiceBuf) n = (await cutWords(P.words, voiceBuf.duration)).length;
+      else if (P.mode === "manual" && text && voiceBuf) n = (await cutWords(pseudoWords(text, await analysis()), voiceBuf.duration)).length;
+      else if (voiceBuf) { n = Math.max(1, Math.round(voiceBuf.duration / (byPause() ? T * 0.6 : T))); sure = false; }
     } catch { n = 0; }
     if (!n) { el.textContent = "Thêm file giọng để biết số cảnh"; el.className = "paceinfo"; return; }
     el.textContent = `${sure ? "" : "≈ "}${n} cảnh · ${n} prompt tạo hình`;
@@ -246,22 +258,29 @@ function paceInfo() {
 }
 function showPace() {
   const T = paceVal();
+  $("paceRange").min = $("paceNum").min = byPause() ? 1.5 : 0.5;
   $("paceRange").value = T; $("paceNum").value = T;
-  for (const b of document.querySelectorAll(".pacechips button")) b.setAttribute("aria-pressed", Math.abs(+b.dataset.pace - T) < 0.01);
+  for (const b of document.querySelectorAll(".pacechips button"))
+    b.setAttribute("aria-pressed", b.dataset.pace === "auto" ? byPause() : !byPause() && Math.abs(+b.dataset.pace - T) < 0.01);
 }
-async function setPace(v) {
-  v = Math.max(0.5, Math.min(8, Math.round((+v || 2) * 10) / 10));
-  if (v === P.pace && P.timedPace === v) return showPace();
-  P.pace = v; save(); showPace();
+let recut = Promise.resolve();
+/** mode: "pause" | "fixed" | undefined (keep); v: the slider value for that mode */
+function setPace(v, mode) {
+  if (mode) P.paceMode = mode;
+  if (v != null) { if (byPause()) P.paceMax = clampPace(v); else P.pace = clampPace(v); }
+  save(); showPace();
   // voice mode: the words are already known, so re-cut them at once
-  if (P.mode === "voice" && P.words?.length && voiceBuf) {
-    P.textVoice = timedText(pace(P.words, v, voiceBuf.duration)); P.timedPace = v; $("text").value = P.textVoice; save();
+  if (P.mode === "voice" && P.words?.length && voiceBuf && P.timedPace !== paceKey()) {
+    const key = paceKey();
+    recut = recut.then(async () => { if (key !== paceKey()) return;
+      P.textVoice = timedText(await cutWords(P.words, voiceBuf.duration)); P.timedPace = key; $("text").value = P.textVoice; save(); paceInfo(); });
   }
   paceInfo();
 }
 $("paceRange").oninput = e => setPace(e.target.value);
 $("paceNum").onchange = e => setPace(e.target.value);
-document.querySelector(".pacechips").onclick = e => { const b = e.target.closest("button[data-pace]"); if (b) setPace(b.dataset.pace); };
+document.querySelector(".pacechips").onclick = e => { const b = e.target.closest("button[data-pace]"); if (!b) return;
+  b.dataset.pace === "auto" ? setPace(null, "pause") : setPace(b.dataset.pace, "fixed"); };
 
 function showMode() {
   for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-checked", b.dataset.mode === P.mode);
@@ -290,7 +309,8 @@ const FRAMING = ["wide shot", "medium shot", "close-up"], MOVES = ["push_in", "p
 const castName = n => P.cast.find(c => castLabel(c).toLowerCase() === String(n).toLowerCase())?.id;
 /** One shot per chunk of the voice; Claude (if there is a key) writes the picture for each. */
 async function buildShots() {
-  const chunks = await currentChunks(), buf = await loadVoice(), T = paceVal();
+  const chunks = await currentChunks(), buf = await loadVoice();
+  const T = chunks.length ? Math.min(buf.duration / chunks.length, 8) : 2;     // average seconds per picture
   const had = P.shots.filter(x => x.hasImage).length;
   if (had && !confirm(`Chia lại cảnh sẽ bỏ ${had} hình đã tạo. Tiếp tục?`)) throw new Error("Đã giữ storyboard cũ.");
   const shots = chunks.map((c, i) => ({ id: i + 1, narration: c.text, start: +c.start.toFixed(3), end: +c.end.toFixed(3), type: "scene",
@@ -314,10 +334,10 @@ async function buildShots() {
   await resetImages();
   P.shots = shots; P.title = title; P.speech = speechParts(await analysis()); P.voiceDur = buf.duration; P.planKey = planKey();
   save(); renderCards(); if (shots.length) still(0);
-  status(`Đã chia ${shots.length} cảnh theo nhịp ${String(T).replace(".", ",")} s = ${shots.length} prompt tạo hình${s.anthropicKey ? "" : " (chưa có Anthropic key: prompt là chính lời thoại)"}.`, 1);
+  status(`Đã chia ${shots.length} cảnh ${paceName()} = ${shots.length} prompt tạo hình${s.anthropicKey ? "" : " (chưa có Anthropic key: prompt là chính lời thoại)"}.`, 1);
 }
 const stale = () => !P.shots.length || (!P.planKey?.startsWith("import|") && P.planKey !== planKey())
-  || (P.mode === "voice" && P.timedPace !== paceVal());
+  || (P.mode === "voice" && P.timedPace !== paceKey());
 $("plan").onclick = async () => {
   if (working) return;
   lock(true); stopFlag = false;

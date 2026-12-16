@@ -77,10 +77,10 @@
       <textarea id="text" spellcheck="false"></textarea>
       <div class="small hint" id="textHint"></div>
       <div class="pacebox">
-        <div class="pacehead"><span class="flabel">Nhịp dựng: đổi cảnh mỗi</span><span class="paceinfo" id="paceInfo"></span></div>
+        <div class="pacehead"><span class="flabel" id="paceLabel">Nhịp dựng: theo ngắt nghỉ · cảnh dài tối đa</span><span class="paceinfo" id="paceInfo"></span></div>
         <div class="pacerow">
           <div class="pacechips" role="group" aria-label="Chọn nhanh nhịp dựng">
-            <button data-pace="1">1 s</button><button data-pace="1.5">1,5 s</button><button data-pace="2">2 s</button><button data-pace="3">3 s</button>
+            <button data-pace="auto" title="Mỗi chỗ ngừng hơi, hết câu là một cảnh">〰 Theo ngắt nghỉ</button><button data-pace="1">1 s</button><button data-pace="1.5">1,5 s</button><button data-pace="2">2 s</button><button data-pace="3">3 s</button>
           </div>
           <input type="range" id="paceRange" min="0.5" max="8" step="0.1" aria-label="Nhịp dựng (giây)">
           <span class="pacenum"><input type="number" id="paceNum" min="0.5" max="8" step="0.1" aria-label="Số giây mỗi cảnh"> giây</span>
