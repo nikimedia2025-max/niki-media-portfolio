@@ -2,6 +2,7 @@ import { MOTIONS, timeline, drawFrame, mixVoiceFile, exportMp4, srt } from "./re
 import { POSES, putBlob, getBlob, clearBlobs, settings, promptsForChunks, transcribeWords, sttService, generateImage, flowSend, findFlowTab, ensureFlowAccess } from "./providers.js";
 import { analyse, alignByPauses, alignByWords, pace, pauseCuts, pseudoWords, parseTimed, timedText } from "./align.js";
 import { decodeAudioFile, compactVoice } from "./audio.js";
+import { localWords } from "./stt_local.js";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -106,7 +107,7 @@ async function align() {
   const buf = await loadVoice(); if (!buf) throw new Error("Chưa chọn file giọng đọc.");
   const s = await settings(); const a = analyse(buf);
   let ranges;
-  if (sttService(s)) ranges = alignByWords(P.shots, await transcribe(), buf.duration);
+  if (sttService(s) !== "local" || P.words?.length) ranges = alignByWords(P.shots, await transcribe(), buf.duration);
   else ranges = alignByPauses(P.shots, a);
   P.shots.forEach((sh, i) => { sh.start = ranges[i].start; sh.end = ranges[i].end; });
   P.speech = speechParts(a); P.voiceDur = buf.duration; save(); renderCards();
@@ -193,13 +194,18 @@ async function cutWords(words, duration) {
 /** Words of the voice with their times (speech-to-text, kept with the project). */
 async function transcribe(force) {
   if (P.words?.length && !force) return P.words;
-  const s = await settings();
-  if (!sttService(s)) throw new Error("Chế độ 🎙 Lấy từ giọng cần ElevenLabs hoặc OpenAI API key (⚙ Cài đặt). Không có key: chọn ✍ Tự nhập và dán kịch bản.");
+  const s = await settings(), svc = sttService(s);
   const buf = await loadVoice(); if (!buf) throw new Error("Hãy thêm file giọng đọc trước.");
-  status("Đang nén giọng để gửi nhận lời…", .1);
-  const small = await compactVoice(buf);
-  status(`Đang nhận lời từ giọng (${(small.size / 1048576).toFixed(1)} MB, ${mmss(buf.duration)})…`, .3);
-  const w = await transcribeWords(s, small);
+  let w;
+  if (svc === "local") {          // free, on this computer
+    status("Đang chuẩn bị nhận lời trên máy…", .05);
+    w = await localWords(buf, await analysis(), { size: s.sttLocalModel || "small", lang: s.sttLang && s.sttLang !== "auto" ? s.sttLang : "", onStatus: status });
+  } else {
+    status("Đang nén giọng để gửi nhận lời…", .1);
+    const small = await compactVoice(buf);
+    status(`Đang nhận lời từ giọng (${(small.size / 1048576).toFixed(1)} MB, ${mmss(buf.duration)})…`, .3);
+    w = await transcribeWords(s, small);
+  }
   if (!w.length) throw new Error("Không nhận được chữ nào trong file giọng.");
   P.words = w; save(); return w;
 }
@@ -228,10 +234,10 @@ function showHint() {
   const el = $("textHint"); let msg = "", warn = false;
   settings().then(s => {
     if (P.mode === "voice") {
-      if (!sttService(s)) { msg = "Cần ElevenLabs hoặc OpenAI API key (⚙ Cài đặt) để tự lấy lời từ giọng. Không có key: chọn ✍ Tự nhập."; warn = true; }
-      else if (!P.voiceName) msg = "Thêm file giọng: lời sẽ tự hiện ở đây, chia sẵn theo nhịp dựng.";
+      if (!P.voiceName) msg = "Thêm file giọng: lời sẽ tự hiện ở đây, chia sẵn theo nhịp dựng.";
       else if (!$("text").value.trim()) msg = "Bấm “Chia cảnh theo nhịp” (hoặc thẳng “Tạo hình + dựng video”) để lấy lời từ giọng.";
       else msg = "Sửa chữ thoải mái, giữ phần [thời gian]. Đổi nhịp dựng sẽ chia lại từ giọng (chữ đã sửa sẽ mất).";
+      if (sttService(s) === "local" && !P.words?.length) msg += " Lời được nhận ngay trên máy, miễn phí; lần đầu tải mô hình khoảng 250 MB.";
     } else msg = "Lời được rải theo chỗ ngắt nghỉ của giọng rồi cắt theo nhịp. Dán dòng [00:00 - 00:02] lời… nếu muốn tự đặt thời gian.";
     el.textContent = msg; el.className = "small hint" + (warn ? " warn" : "");
   });

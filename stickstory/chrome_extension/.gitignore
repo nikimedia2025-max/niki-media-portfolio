@@ -1,0 +1,3 @@
+lib/transformers/transformers.min.js
+lib/transformers/ort-wasm-simd-threaded.*
+lib/transformers/LICENSE-transformers.txt

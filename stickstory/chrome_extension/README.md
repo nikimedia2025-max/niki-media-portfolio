@@ -28,7 +28,10 @@ tự bấm Tạo, tự tải hình về) → **dựng video MP4** có hiệu ứ
    **Lời thoại** có 2 chế độ:
    - **🎙 Lấy từ giọng** (mặc định): thêm file giọng là extension tự nhận lời kèm thời gian từng chữ, rồi hiện sẵn
      từng dòng `[00:00.0 - 00:01.6] lời…`, mỗi dòng là một cảnh. Sửa chữ thoải mái, giữ phần [thời gian].
-     Cần **ElevenLabs** hoặc **OpenAI** API key (⚙ Cài đặt; ngôn ngữ để "Tự nhận" hoặc chọn Tiếng Việt / English).
+     **Không cần key**: mặc định lời được nhận ngay trên máy bằng Whisper (chạy trong Chrome, không gửi giọng đi đâu).
+     Lần đầu Chrome tải mô hình khoảng 250 MB từ huggingface.co rồi giữ lại cho các lần sau. Thời gian nhận lời khoảng
+     bằng độ dài file giọng (máy mạnh nhanh hơn). Muốn nhanh hơn: ⚙ Cài đặt → Mô hình trên máy “Nhanh, nhẹ”, hoặc dùng
+     key ElevenLabs/OpenAI (xong trong vài chục giây). Ngôn ngữ để "Tự nhận" hoặc chọn Tiếng Việt / English.
      **↻ Nhận lời lại** gửi lại file giọng nếu cần.
    - **✍ Tự nhập**: dán kịch bản đúng lời trong file giọng; extension rải lời theo chỗ ngắt nghỉ của giọng (không cần key).
      Cũng có thể tự dán các dòng `[00:00 - 00:02] lời…` để tự đặt thời gian.

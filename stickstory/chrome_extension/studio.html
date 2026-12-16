@@ -44,14 +44,18 @@
         <option value="gemini-3-pro-image-preview">Nano Banana Pro (gemini-3-pro-image-preview)</option></select></label>
     </fieldset>
     <fieldset><legend>Nhận lời từ giọng (chế độ 🎙 Lấy từ giọng)</legend>
-      <label>Dịch vụ<select name="sttProvider">
-        <option value="elevenlabs">ElevenLabs Speech-to-Text</option>
-        <option value="openai">OpenAI Whisper</option></select></label>
+      <label>Cách nhận lời<select name="sttProvider">
+        <option value="local">Trên máy này: miễn phí, không cần key</option>
+        <option value="elevenlabs">ElevenLabs Speech-to-Text (cần key)</option>
+        <option value="openai">OpenAI Whisper (cần key)</option></select></label>
+      <label>Mô hình trên máy<select name="sttLocalModel">
+        <option value="small">Chính xác (Whisper small, tải 1 lần ~250 MB)</option>
+        <option value="base">Nhanh, nhẹ (Whisper base, ~80 MB)</option></select></label>
       <label>Ngôn ngữ giọng đọc<select name="sttLang">
         <option value="auto">Tự nhận</option><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
       <label>ElevenLabs API key<input type="password" name="elevenKey" autocomplete="off"></label>
       <label>OpenAI API key<input type="password" name="openaiKey" autocomplete="off"></label>
-      <p class="small">Chỉ cần một trong hai key. Không có key thì dùng chế độ ✍ Tự nhập: lời được rải theo chỗ ngắt nghỉ của giọng.</p>
+      <p class="small">Mặc định nhận lời ngay trên máy: miễn phí, không gửi giọng đi đâu. Thời gian khoảng bằng độ dài file giọng (máy mạnh nhanh hơn; mô hình “Nhanh, nhẹ” nhanh gấp ~3 lần nhưng kém chính xác hơn). Có key ElevenLabs/OpenAI thì chọn ở trên để xong trong vài chục giây.</p>
     </fieldset>
     <div class="row end"><button value="cancel">Đóng</button><button class="main" value="save" id="saveSettings">Lưu</button></div>
   </form>

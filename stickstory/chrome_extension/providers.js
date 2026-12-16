@@ -125,10 +125,13 @@ label = short UPPERCASE tag in the language of the narration (max 5 words) for a
 
 // ------------------------------------------------------------------ optional: word timings of the creator's voice
 /** Returns [{text,start,end}] for every spoken word, or throws. */
-/** Which speech-to-text service can run: the chosen one if it has a key, else the other one. */
+/** Which speech-to-text runs: the chosen online service if it has a key, else Whisper on this computer (free, no key). */
 export function sttService(s) {
-  const want = s.sttProvider === "openai" ? ["openai", "elevenlabs"] : ["elevenlabs", "openai"];
-  return want.find(p => p === "openai" ? s.openaiKey : s.elevenKey) || null;
+  const p = s.sttProvider || (s.elevenKey ? "elevenlabs" : s.openaiKey ? "openai" : "local");
+  if (p === "openai" && s.openaiKey) return "openai";
+  if (p === "elevenlabs" && s.elevenKey) return "elevenlabs";
+  if (p !== "local") { if (s.elevenKey) return "elevenlabs"; if (s.openaiKey) return "openai"; }
+  return "local";
 }
 // Whisper's word list has no punctuation; put back the marks that follow each word in the full text
 function punctuate(words, full) {
@@ -142,7 +145,7 @@ function punctuate(words, full) {
 }
 export async function transcribeWords(s, file) {
   const svc = sttService(s), lang = s.sttLang && s.sttLang !== "auto" ? s.sttLang : "";
-  if (!svc) throw new Error("Chưa có ElevenLabs hoặc OpenAI API key để nhận lời từ giọng (mục Cài đặt).");
+  if (svc === "local") throw new Error("internal: local speech-to-text runs in the page");
   if (svc === "openai") {
     const fd = new FormData(); fd.append("file", file, file.name || "voice.mp3"); fd.append("model", "whisper-1");
     fd.append("response_format", "verbose_json"); fd.append("timestamp_granularities[]", "word"); if (lang) fd.append("language", lang);
